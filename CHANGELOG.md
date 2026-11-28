@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.12.1 (unveröffentlicht)
+## 0.12.2 (unveröffentlicht)
+
+- **HomePod mini 2 am echten Gerät geprüft** (28.11.2026, audioOS 27.0): Kennung AudioAccessory11,1 bestätigt,
+  Kopplung ohne PIN, Durchsage mit Gong (0 verspätete Pakete), Musik pausiert und läuft danach mit alter Lautstärke
+  weiter, Titel, Interpret und Cover werden gelesen. Der Konfigurator zeigt beim mini 2 jetzt „✅ ja". AirPlay-Klima am
+  mini 2 ist noch nicht geprüft.
+
+## 0.12.1 (28.11.2026, Store-Beta, erste Stable im Review)
 
 - Der Konfigurator kennt den **HomePod mini 2** (Oktober 2026, Kennung AudioAccessory11,1) und legt ihn mit Anzeige und
   Steuerung an. Bisher wäre er als fremdes Gerät ohne Steuerung angelegt worden.
