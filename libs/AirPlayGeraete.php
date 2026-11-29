@@ -45,6 +45,30 @@ final class AirPlayGeraete
      */
     private const GEPRUEFT = ['AudioAccessory1,1', 'AudioAccessory1,2', 'AudioAccessory5,1', 'AudioAccessorySingle5,1', 'AudioAccessory11,1'];
 
+    /**
+     * Übrige Lautsprecher eines Stereopaars (bzw. festen Verbunds) zum Haupt-HomePod — aus den TXT-Einträgen
+     * der Netzsuche (live 29.11.2026): Der Haupt-HomePod meldet igl=1 und gid, jedes Mitglied igl=0 und
+     * pgid = gid des Haupt-HomePods. Eine spontane AirPlay-Gruppe hat keine pgid und zählt nicht.
+     * @param array $haupt TXT des Haupt-HomePods (AirPlayGeraete::txt)
+     * @param list<array{txt:array, name:string, adresse:string}> $kandidaten alle gefundenen Geräte
+     * @return list<array{name:string, adresse:string}>
+     */
+    public static function paarMitglieder(array $haupt, array $kandidaten): array
+    {
+        $gid = (string)($haupt['gid'] ?? '');
+        if ($gid === '' || (string)($haupt['igl'] ?? '') !== '1') {
+            return [];
+        }
+        $out = [];
+        foreach ($kandidaten as $k) {
+            $t = $k['txt'];
+            if ((string)($t['igl'] ?? '') === '0' && (string)($t['pgid'] ?? '') === $gid && $k['adresse'] !== '') {
+                $out[] = ['name' => $k['name'], 'adresse' => $k['adresse']];
+            }
+        }
+        return $out;
+    }
+
     /** TXT-Einträge „schluessel=wert" → Feld (Schlüssel klein). */
     public static function txt(array $eintraege): array
     {
@@ -102,7 +126,7 @@ final class AirPlayGeraete
 
     /**
      * @return array{familie:string, modell:string, modellText:string, hersteller:string,
-     *   durchsage:string, grund:string, steuerung:bool, deviceId:string, os:string}
+     *   durchsage:string, grund:string, steuerung:bool, deviceId:string, os:string, paar:string}
      */
     public static function einordnen(array $txt): array
     {
@@ -150,6 +174,10 @@ final class AirPlayGeraete
             'steuerung' => in_array($familie, ['homepod', 'appletv'], true),
             'deviceId' => strtoupper((string)($txt['deviceid'] ?? '')),
             'os' => (string)($txt['osvers'] ?? ''),
+            // Stereopaar: 'haupt' (igl=1 mit Gruppenname), 'mitglied' (igl=0 mit pgid), sonst ''
+            'paar' => (string)($txt['igl'] ?? '') === '0' && (string)($txt['pgid'] ?? '') !== ''
+                ? 'mitglied'
+                : ((string)($txt['igl'] ?? '') === '1' && (string)($txt['gpn'] ?? '') !== '' ? 'haupt' : ''),
         ];
     }
 }

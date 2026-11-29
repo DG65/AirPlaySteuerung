@@ -449,7 +449,20 @@
             "Manual addresses: %s": "Adressen von Hand: %s",
             "No manual addresses.": "Keine Adressen von Hand.",
             "not reachable": "nicht erreichbar",
-            "HomePod mini (2nd generation)": "HomePod mini (2. Generation)"
+            "HomePod mini (2nd generation)": "HomePod mini (2. Generation)",
+            "Played on %s speakers (stereo pair).": "Auf %s Lautsprechern gespielt (Stereopaar).",
+            "⚠️ Speaker %s of the stereo pair not reached: %s": "⚠️ Lautsprecher %s des Stereopaars nicht erreicht: %s",
+            "connection lost during the announcement": "Verbindung während der Durchsage abgerissen",
+            "Further speakers of a stereo pair (IP addresses, empty = find automatically)": "Weitere Lautsprecher eines Stereopaars (IP-Adressen, leer = automatisch finden)",
+            "🔍 Search for stereo pair": "🔍 Stereopaar suchen",
+            "For a stereo pair, create only the main HomePod (marked in the AirPlay configurator). Announcements then play on both speakers at the same time.": "Bei einem Stereopaar nur den Haupt-HomePod anlegen (im AirPlay-Konfigurator gekennzeichnet). Durchsagen spielen dann auf beiden Lautsprechern gleichzeitig.",
+            "🔊 Announcements also go to: %s (entered).": "🔊 Durchsagen gehen auch an: %s (eingetragen).",
+            "🔊 Stereo pair found — announcements also go to: %s.": "🔊 Stereopaar gefunden — Durchsagen gehen auch an: %s.",
+            "ℹ️ Not searched for a stereo pair yet.": "ℹ️ Noch nicht nach einem Stereopaar gesucht.",
+            "ℹ️ No DNS-SD instance — the module cannot find a stereo pair by itself. Enter the address of the second speaker if this HomePod is part of a pair.": "ℹ️ Keine DNS-SD-Instanz — das Modul findet ein Stereopaar nicht selbst. Ist dieser HomePod Teil eines Paars, die Adresse des zweiten Lautsprechers eintragen.",
+            "ℹ️ No stereo pair found (single speaker, or the second speaker is not visible in the network search).": "ℹ️ Kein Stereopaar gefunden (einzelner Lautsprecher, oder der zweite ist in der Netzsuche nicht sichtbar).",
+            "stereo pair, main speaker": "Stereopaar, Haupt-Lautsprecher",
+            "stereo pair, second speaker (create the main speaker)": "Stereopaar, zweiter Lautsprecher (Haupt-Lautsprecher anlegen)"
         }
     }
 }

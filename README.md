@@ -95,6 +95,15 @@ je Sitzung zuweist; während einer Durchsage schickt der HomePod außerdem Zeita
 einfachsten ist eine Regel, die zwischen der Symcon-IP und den HomePod-IPs allen Verkehr erlaubt. Über VLAN-Grenzen
 im Forum bestätigt (28.11.2026): Verbindung, Gong, Anzeige und Sprachausgabe.
 
+**Stereopaar** (zwei HomePods, in der Home-App zu einem Paar verbunden): Nur den Haupt-HomePod anlegen, der
+Konfigurator kennzeichnet ihn in der Spalte „Gerätetyp" als „Stereopaar, Haupt-Lautsprecher". Eine Durchsage spielt dann auf
+beiden Lautsprechern gleichzeitig: Das Modul hält laufende Musik an, schickt den Ton mit gemeinsamer Startzeit an beide,
+wartet danach 3 Sekunden und setzt die Musik mit der alten Lautstärke fort. Den zweiten Lautsprecher findet das Modul
+über die Netzsuche (Symcons DNS-SD-Instanz, höchstens alle 10 Minuten neu). Liegt er in einem anderen VLAN, seine
+IP-Adresse im Gerät unter „Weitere Lautsprecher eines Stereopaars" eintragen. „🔍 Stereopaar suchen" zeigt, was das
+Modul gefunden hat. Ist der zweite Lautsprecher nicht erreichbar, spielt die Durchsage auf dem Haupt-HomePod und das
+Durchsage-Protokoll nennt den fehlenden. Geprüft am Paar aus zwei HomePods (1. Generation), 29.11.2026.
+
 ## Verwendung in Skripten
 
 ```php
@@ -294,15 +303,12 @@ für Home Assistant.
   Cover). HomePod (2. Generation) erkennt der Konfigurator und legt ihn mit Anzeige und Steuerung an; er steht auf
   „⚠️ ungeprüft", bis jemand ihn im Forum-Thread bestätigt. AirPlay-Klima liefert auch am mini 2 Temperatur und
   Luftfeuchte.
-- Stereopaare: Bisher spielt eine Durchsage nur auf dem Haupt-HomePod, die Musik wird dabei nicht angehalten und die
-  Lautstärke danach nicht zurückgestellt (Rückmeldung aus dem Forum, 29.11.2026). Wird untersucht; bis dahin einzelne
-  HomePods verwenden.
 - Apple TV (tvOS): Anzeige und Steuerung der Wiedergabe sind nach Vorlage gebaut, aber ungeprüft. Ein/Aus,
   Fernbedienungstasten und Apps sind nicht vorgesehen (siehe „Ziele und Abgrenzung").
 - Geräte anderer Hersteller mit AirPlay 2 (z. B. AV-Receiver) stehen auf „⚠️ ungeprüft": Sie bieten
   die nötige Kopplung, ausprobiert hat es aber noch niemand. Rückmeldungen sind willkommen.
-- Stereopaare sind noch nicht geprüft. Gruppen-Durchsagen laufen auf allen Geräten gleichzeitig, aber nicht
-  taktgenau synchron (jedes Gerät bekommt seinen eigenen Strom).
+- Gruppen-Durchsagen (mehrere einzelne HomePods) laufen auf allen Geräten gleichzeitig, aber nicht taktgenau synchron
+  (jedes Gerät bekommt seinen eigenen Strom). Taktgenau ist bisher nur das Stereopaar.
 
 ## Wie es funktioniert
 

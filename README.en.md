@@ -94,6 +94,15 @@ announcement the HomePod also sends timing requests via UDP to Symcon. The simpl
 between the Symcon IP and the HomePod IPs. Confirmed across VLAN
 boundaries in the forum (28.11.2026): connection, chime, display and speech output.
 
+**Stereo pair** (two HomePods paired in the Home app): create only the main HomePod; the configurator marks it in the
+"Device type" column as "stereo pair, main speaker". An announcement then plays on both speakers at the same time: the module
+pauses running music, sends the sound to both with a common start time, waits 3 seconds and resumes the music at the
+previous volume. The module finds the second speaker via the network search (Symcon's DNS-SD instance, refreshed at most
+every 10 minutes). If it is in another VLAN, enter its IP address in the device under "Further speakers of a stereo
+pair". "🔍 Search for stereo pair" shows what the module found. If the second speaker cannot be reached, the
+announcement plays on the main HomePod and the announcement log names the missing one. Tested with a pair of two
+HomePods (1st generation), 29.11.2026.
+
 ## Scripting
 
 ```php
@@ -290,14 +299,12 @@ Home automations sometimes stop running; switching them off and on again helps. 
   artwork). HomePod (2nd generation) is recognised by the configurator and created with display and control; it is
   shown as "⚠️ untested" until someone confirms it in the forum thread. AirPlay-Klima also delivers temperature and
   humidity on the mini 2.
-- Stereo pairs: so far an announcement only plays on the main HomePod, music is not paused and the volume is not
-  restored afterwards (forum feedback, 29.11.2026). Being investigated; until then use single HomePods.
 - Apple TV (tvOS): display and playback control follow the reference but are untested. Power, remote
   buttons and apps are not planned (see "Goals and scope").
 - AirPlay 2 receivers from other manufacturers (e.g. AV receivers) are shown as "⚠️ untested": they
   offer the required pairing, but nobody has tried them yet. Feedback is welcome.
-- Stereo pairs have not been tested yet. Group announcements play on all devices at the same time, but not
-  sample-synchronous (each device gets its own stream).
+- Group announcements (several single HomePods) play on all devices at the same time, but not sample-synchronous
+  (each device gets its own stream). So far only the stereo pair is sample-synchronous.
 
 ## How it works
 

@@ -186,6 +186,12 @@ trait AirPlayGeraetOberflaeche
                 ['type' => 'ValidationTextBox', 'name' => 'DeviceID', 'caption' => 'Device ID (from the network search)', 'width' => '400px', 'enabled' => false],
                 ['type' => 'ValidationTextBox', 'name' => 'Model', 'caption' => 'Device type', 'width' => '400px', 'enabled' => false],
                 ['type' => 'Button', 'caption' => '🔗 Test connection (no sound)', 'onClick' => 'AIRP_UITest($id);'],
+                ['type' => 'ValidationTextBox', 'name' => 'PairMembers', 'caption' => 'Further speakers of a stereo pair (IP addresses, empty = find automatically)', 'width' => '520px'],
+                ['type' => 'RowLayout', 'items' => [
+                    ['type' => 'Label', 'name' => 'PairStatus', 'caption' => $this->paarAnzeige()],
+                    ['type' => 'Button', 'caption' => '🔍 Search for stereo pair', 'onClick' => 'AIRP_UIPair($id);'],
+                ]],
+                ['type' => 'Label', 'caption' => 'For a stereo pair, create only the main HomePod (marked in the AirPlay configurator). Announcements then play on both speakers at the same time.'],
                 ['type' => 'CheckBox', 'name' => 'RemoteControl', 'caption' => 'Show and control playback (HomePod, Apple TV)'],
                 ['type' => 'NumberSpinner', 'name' => 'UpdateInterval', 'caption' => 'Update interval', 'suffix' => 's', 'minimum' => 0, 'maximum' => 3600],
                 ['type' => 'Label', 'caption' => '0 = no automatic update. Values below 5 seconds are raised to 5.'],

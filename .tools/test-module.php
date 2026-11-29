@@ -92,6 +92,26 @@ pruefe('Formular: alle Fachpanels', count(array_intersect(['🔌  Connection & d
 $kachel = $g->GetVisualizationTile();
 pruefe('Kachel: HTML mit Startdaten, Texte und Favoriten', str_contains($kachel, 'function handleMessage') && str_contains($kachel, '"favoriten":["Morgen"]') && str_contains($kachel, '"texte"'));
 
+echo "Stereopaar\n";
+$gid = '2DCF7E65+0+26AEAD12';
+Attrappe::$mdns = [
+    'HomePod Kueche' => ['IPv4' => ['192.168.2.26'], 'TXTRecords' => ['deviceid=66:5B:22:32:F9:EA', 'gid=' . $gid, 'igl=1', 'gpn=Küche']],
+    'HomePod Kind 1' => ['IPv4' => ['192.168.2.25'], 'TXTRecords' => ['deviceid=92:B7:2D:AC:65:DB', 'gid=' . $gid, 'igl=0', 'pgid=' . $gid]],
+];
+$host = IPS_GetProperty($g->InstanceID, 'Host');
+$g->setzen('Host', '192.168.2.26');
+pruefe('Paar aus der Netzsuche: Mitglied als weiterer Lautsprecher', privat($g, 'paarAdressen') === ['192.168.2.25'] && str_contains(privat($g, 'paarAnzeige'), 'HomePod Kind 1 (192.168.2.25)'));
+Attrappe::$mdns['HomePod Kind 1']['IPv4'] = ['192.168.2.99'];
+pruefe('Netzsuche nicht vor Ablauf des Suchabstands wiederholt', privat($g, 'paarAdressen') === ['192.168.2.25']);
+$g->setzen('PairMembers', '192.168.20.5, 192.168.2.26 ;192.168.20.5');
+pruefe('Eingetragene Adressen gehen vor (ohne Doppelte und ohne eigene Adresse)', privat($g, 'paarAdressen') === ['192.168.20.5'] && str_contains(privat($g, 'paarAnzeige'), '(entered)'));
+$g->setzen('PairMembers', '');
+Attrappe::$mdns = null;
+privat($g, 'paarSuchen');
+pruefe('Ohne DNS-SD: kein Paar, Hinweis auf Eintragen', privat($g, 'paarAdressen') === [] && str_contains(privat($g, 'paarAnzeige'), 'No DNS-SD instance'));
+$g->setzen('Host', $host);
+$g->WriteAttributeInteger('PairCheckTs', 0);
+
 $regel = fn (bool $aktiv) => [$g->setzen('NightLimit', $aktiv), $g->setzen('NightFrom', 0), $g->setzen('NightTo', 23), $g->setzen('NightVolume', 15)];
 $regel(false);
 pruefe('Lautstärke: Instanz 30 %, Wunsch 50 %', privat($g, 'durchsageLautstaerke', -1) === 30.0 && privat($g, 'durchsageLautstaerke', 50) === 50.0);

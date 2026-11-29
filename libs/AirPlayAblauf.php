@@ -18,6 +18,8 @@ final class AirPlayAblauf
     /** Wartezeit, bis das Gerät nach dem Verbinden Zustand und Titel geschickt hat. */
     private const LESEZEIT = 1.5;
     private const COVERZEIT = 3.0;
+    /** Wartezeit nach einer Paar-Durchsage, bevor das Paar weiterspielt (live ermittelt 29.11.2026). */
+    private const PAAR_PAUSE = 3.0;
 
     /** @param callable $log fn(string): void */
     public function __construct(private string $host, private $log, private int $port = AirPlaySitzung::PORT)
@@ -91,31 +93,83 @@ final class AirPlayAblauf
     /**
      * Durchsage abspielen. Mit $fortsetzen werden vorher Zustand und Lautstärke gemerkt und danach
      * wiederhergestellt (Play nur, wenn vorher etwas spielte; die Durchsage pausiert die Wiedergabe).
+     * $weitere: Adressen der übrigen Lautsprecher eines Stereopaars (dieses Gerät ist der Haupt-HomePod).
+     * Sie bekommen denselben Strom mit gemeinsamem Zeitanker; vorher wird das Paar pausiert, danach
+     * PAAR_PAUSE gewartet, bevor es weiterspielt (sonst fällt das Mitglied aus der Wiedergabe, live 29.11.2026).
+     * Ein nicht erreichbarer weiterer Lautsprecher lässt die Durchsage nicht scheitern (in nichtErreicht).
      * @param float|null $lautstaerke 0–100 %, null = Lautstärke des Geräts nicht ändern
+     * @param list<string> $weitere
      * Scheitert das Wiederherstellen, gilt die Durchsage trotzdem als gespielt (Grund in wiederherstellenFehler).
-     * @return array{verspaetet:int, fortgesetzt:bool, lautstaerkeZurueck:bool, wiederherstellenFehler:string}
+     * @return array{verspaetet:int, fortgesetzt:bool, lautstaerkeZurueck:bool, wiederherstellenFehler:string, lautsprecher:int, nichtErreicht:array<string,string>}
      */
-    public function durchsage(string $pcm, ?float $lautstaerke, bool $fortsetzen): array
+    public function durchsage(string $pcm, ?float $lautstaerke, bool $fortsetzen, array $weitere = []): array
     {
+        $weitere = array_values(array_unique(array_filter($weitere, fn (string $h): bool => $h !== '' && $h !== $this->host)));
         $vorher = null;
-        if ($fortsetzen) {
+        if ($fortsetzen || $weitere !== []) {
             try {
-                $vorher = $this->mitFernsteuerung(function (AirPlayFernsteuerung $f): array {
+                $vorher = $this->mitFernsteuerung(function (AirPlayFernsteuerung $f) use ($weitere): array {
                     $f->warten(self::LESEZEIT);
-                    return $f->mrp->wiedergabe();
+                    $w = $f->mrp->wiedergabe();
+                    if ($weitere !== [] && $w['zustand'] === 'playing') {
+                        $f->befehl('pause');   // Paar anhalten, bevor das Mitglied eine eigene Sitzung bekommt
+                        $f->warten(0.3);
+                    }
+                    return $w;
                 });
             } catch (Throwable $e) {
                 ($this->log)('Zustand vor der Durchsage nicht lesbar: ' . $e->getMessage());
             }
+            if (!$fortsetzen && $vorher !== null) {
+                // Ohne Fortsetzen nur rückgängig machen, was das Paar-Pausieren selbst angerichtet hat
+                $vorher = $vorher['zustand'] === 'playing' ? ['lautstaerke' => null] + $vorher : null;
+            }
         }
 
-        $sitzung = new AirPlaySitzung($this->host, $this->log, $this->port);
+        $nichtErreicht = [];
+        $sitzungen = [];
         try {
-            $sitzung->koppeln();
-            $sitzung->audioEinrichten();
-            $ergebnis = $sitzung->abspielen($pcm, $lautstaerke);
+            $haupt = new AirPlaySitzung($this->host, $this->log, $this->port);
+            $sitzungen[] = $haupt;
+            $haupt->koppeln();
+            // Erst alle koppeln (dauert je Gerät rund eine Sekunde), dann alle Ströme kurz hintereinander einrichten
+            foreach ($weitere as $h) {
+                try {
+                    $s = new AirPlaySitzung($h, $this->log, AirPlaySitzung::PORT);
+                } catch (Throwable $e) {
+                    $nichtErreicht[$h] = AirPlayText::fehler($e);
+                    continue;
+                }
+                try {
+                    $s->koppeln();
+                    $sitzungen[] = $s;
+                } catch (Throwable $e) {
+                    $nichtErreicht[$h] = AirPlayText::fehler($e);
+                    $s->schliessen();
+                }
+            }
+            $haupt->audioEinrichten();
+            $stroeme = [$haupt->strom()];
+            foreach (array_slice($sitzungen, 1) as $s) {
+                try {
+                    $s->audioEinrichten();
+                    $stroeme[] = $s->strom();
+                } catch (Throwable $e) {
+                    $nichtErreicht[$s->host] = AirPlayText::fehler($e);
+                }
+            }
+            $ergebnis = AirPlayAudioStrom::gemeinsamAbspielen($stroeme, $pcm, $lautstaerke, $this->log);
+            foreach ($ergebnis['ausgefallen'] as $h) {
+                $nichtErreicht[$h] = AirPlayText::t('connection lost during the announcement');
+            }
+            $lautsprecher = count($stroeme) - count($ergebnis['ausgefallen']);
         } finally {
-            $sitzung->schliessen();
+            foreach ($sitzungen as $s) {
+                $s->schliessen();
+            }
+        }
+        foreach ($nichtErreicht as $h => $grund) {
+            ($this->log)(sprintf('Weiterer Lautsprecher %s nicht erreicht: %s', $h, $grund));
         }
 
         $fortgesetzt = false;
@@ -124,6 +178,9 @@ final class AirPlayAblauf
         $wiederSpielen = $vorher !== null && $vorher['zustand'] === 'playing';
         $alteLautstaerke = $vorher !== null && $lautstaerke !== null ? $vorher['lautstaerke'] : null;
         if ($wiederSpielen || $alteLautstaerke !== null) {
+            if ($weitere !== []) {
+                usleep((int)(self::PAAR_PAUSE * 1e6));
+            }
             try {
                 $this->mitFernsteuerung(function (AirPlayFernsteuerung $f) use ($wiederSpielen, $alteLautstaerke, &$fortgesetzt, &$lautZurueck): void {
                     $f->warten(0.5);
@@ -141,7 +198,10 @@ final class AirPlayAblauf
                 ($this->log)('Wiederherstellen nach der Durchsage fehlgeschlagen: ' . $e->getMessage());
             }
         }
-        return ['verspaetet' => $ergebnis['verspaetet'], 'fortgesetzt' => $fortgesetzt, 'lautstaerkeZurueck' => $lautZurueck, 'wiederherstellenFehler' => $fehler];
+        return [
+            'verspaetet' => $ergebnis['verspaetet'], 'fortgesetzt' => $fortgesetzt, 'lautstaerkeZurueck' => $lautZurueck,
+            'wiederherstellenFehler' => $fehler, 'lautsprecher' => $lautsprecher, 'nichtErreicht' => $nichtErreicht,
+        ];
     }
 
     /** Nur koppeln und Geräteinfo lesen. */

@@ -7,6 +7,7 @@ require_once __DIR__ . '/../libs/AirPlayGeraetDurchsage.php';
 require_once __DIR__ . '/../libs/AirPlayGeraetWiedergabe.php';
 require_once __DIR__ . '/../libs/AirPlayGeraetZeitplan.php';
 require_once __DIR__ . '/../libs/AirPlayGeraetOberflaeche.php';
+require_once __DIR__ . '/../libs/AirPlayGeraetPaar.php';
 
 // ===========================================================================
 // AirPlay-Gerät — ein AirPlay-Empfänger (HomePod, Apple TV, Fremdgerät).
@@ -17,6 +18,7 @@ require_once __DIR__ . '/../libs/AirPlayGeraetOberflaeche.php';
 //   AirPlayGeraetWiedergabe  Anzeige und Steuerung (MRP), Apple Music, Favoriten, Variablen
 //   AirPlayGeraetZeitplan    geplante Ansagen und Wecker (ein Timer), Lautstärke-Anstieg
 //   AirPlayGeraetOberflaeche Konfigurationsformular und Kachel
+//   AirPlayGeraetPaar        übrige Lautsprecher eines Stereopaars (Adressen, Netzsuche)
 // Jede Aktion am Gerät öffnet eine eigene kurze Sitzung (libs/AirPlayAblauf.php);
 // eine Instanz-Sperre verhindert, dass zwei Sitzungen gleichzeitig laufen.
 // ===========================================================================
@@ -28,11 +30,15 @@ class AirPlayGeraet extends IPSModule
     use AirPlayGeraetWiedergabe;
     use AirPlayGeraetZeitplan;
     use AirPlayGeraetOberflaeche;
+    use AirPlayGeraetPaar;
 
     private const STATUS_ADRESSE_FEHLT = 201;
     private const STATUS_PHP_FEHLT = 202;
     private const STATUS_NICHT_ERREICHBAR = 203;
     private const GUID_SPRACHE = '{1995F9C5-57BE-4CCB-8980-07D0D4E1867E}';
+    private const GUID_DNSSD = '{780B2D48-916C-4D59-AD35-5A429B2355A5}';
+    /** Stereopaar: Netzsuche höchstens so oft erneuern (Sekunden) */
+    private const PAAR_SUCHABSTAND = 600;
     /** Raumklima in der Kachel: Eigenschaft → Schlüssel in den Kacheldaten */
     /**
      * Platzhalter fürs Cover-Medium (1×1 Pixel, transparent): Ohne Datei zeigt die Konsole „Datei nicht vorhanden",
@@ -63,6 +69,7 @@ class AirPlayGeraet extends IPSModule
         $this->RegisterPropertyString('TileCover', 'small');
         $this->RegisterPropertyInteger('TemperatureVariable', 0);
         $this->RegisterPropertyInteger('HumidityVariable', 0);
+        $this->RegisterPropertyString('PairMembers', '');
         // Durchsagen
         $this->RegisterPropertyBoolean('SetVolume', true);
         $this->RegisterPropertyInteger('Volume', 30);
@@ -90,6 +97,8 @@ class AirPlayGeraet extends IPSModule
         $this->RegisterAttributeInteger('ScheduleNext', 0);
         $this->RegisterAttributeString('Queue', '[]');
         $this->RegisterAttributeString('Ramp', '');
+        $this->RegisterAttributeString('PairFound', '[]');
+        $this->RegisterAttributeInteger('PairCheckTs', 0);
 
         // Interne Abläufe über RequestAction statt öffentlicher Funktionen (siehe RequestAction)
         $this->RegisterTimer('Update', 0, 'AIRP_Update($_IPS[\'TARGET\']);');

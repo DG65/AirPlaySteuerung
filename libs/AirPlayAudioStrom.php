@@ -19,6 +19,11 @@ require_once __DIR__ . '/AirPlayAbsender.php';
 //  5. Nach dem Ende Stille für die Latenz nachschieben, dann TEARDOWN.
 //
 // Getestet (20.11.2026) an HomePod (1. Gen.) und HomePod mini, tvOS 27.2.
+//
+// Stereopaar (ab 0.13.0): Ein Strom an den Haupt-HomePod spielt nur dieser
+// (live 29.11.2026). gemeinsamAbspielen() sendet deshalb an jeden Lautsprecher
+// einen eigenen Strom, alle mit demselben Zeitanker — wie libraop PR #55, das
+// so zwei HomePods auf etwa 25 ms genau zusammen spielen lässt.
 // ===========================================================================
 
 final class AirPlayAudioStrom
@@ -48,7 +53,7 @@ final class AirPlayAudioStrom
     private $log;
 
     /** @param string $k gemeinsamer Schlüssel aus der Kopplung */
-    public function __construct(private AirPlayRtsp $rtsp, private string $host, private string $k, callable $log)
+    public function __construct(private AirPlayRtsp $rtsp, public readonly string $host, private string $k, callable $log)
     {
         $this->log = $log;
         $this->rtsp->setzeWarten(fn (float $s) => $this->bedienen($s));
@@ -124,14 +129,37 @@ final class AirPlayAudioStrom
     /**
      * PCM abspielen (44,1 kHz, 16 Bit, Stereo, Big Endian). Blockiert bis zum Ende.
      * @param float|null $lautstaerke 0–100 %, null = Lautstärke des Geräts nicht ändern
-     * @return array{pakete:int, dauer:float, verspaetet:int}
+     * @return array{pakete:int, dauer:float, verspaetet:int, ausgefallen:list<string>}
      */
     public function abspielen(string $pcm, ?float $lautstaerke): array
     {
-        if ($this->chiffre === null) {
-            throw new LogicException('stream not set up');
+        return self::gemeinsamAbspielen([$this], $pcm, $lautstaerke, $this->log);
+    }
+
+    /**
+     * Dasselbe PCM an mehrere Empfänger in einem Durchlauf (Stereopaar, ab 0.13.0): alle Ströme bekommen
+     * denselben Zeitanker (Startzeit, RTP-Zeit, Latenz), jedes Paket geht im selben Takt an alle, und die
+     * Zeitabfragen aller Geräte beantwortet dieselbe Uhr. So spielt jedes Gerät Frame n zur selben NTP-Zeit.
+     * Fällt ein weiterer Empfänger (Index > 0) aus, läuft der Strom zu den übrigen weiter; der erste ist Pflicht.
+     * @param list<AirPlayAudioStrom> $stroeme
+     * @return array{pakete:int, dauer:float, verspaetet:int, ausgefallen:list<string>}
+     */
+    public static function gemeinsamAbspielen(array $stroeme, string $pcm, ?float $lautstaerke, callable $log): array
+    {
+        if ($stroeme === []) {
+            throw new LogicException('no stream');
         }
-        $this->starten($lautstaerke);
+        foreach ($stroeme as $s) {
+            if ($s->chiffre === null) {
+                throw new LogicException('stream not set up');
+            }
+        }
+        $ausgefallen = [];
+        $aktiv = $stroeme;
+        $start = self::jetztMikro();
+        foreach ($aktiv as $i => $s) {
+            self::schonend($aktiv, $i, $ausgefallen, $log, fn () => $s->starten($lautstaerke, $start));
+        }
 
         $paketBytes = self::FRAMES_JE_PAKET * self::BYTES_JE_FRAME;
         $pakete = $pcm === '' ? [] : str_split($pcm, $paketBytes);
@@ -142,38 +170,98 @@ final class AirPlayAudioStrom
         $naechstesFeedback = self::FEEDBACK_ABSTAND;
         $verspaetet = 0;
         for ($i = 0; $i < $gesamt; $i++) {
-            $this->paketSenden(str_pad($pakete[$i] ?? $stille, $paketBytes, "\0"), $i === 0);
+            $frames = str_pad($pakete[$i] ?? $stille, $paketBytes, "\0");
+            foreach ($aktiv as $s) {
+                $s->paketSenden($frames, $i === 0);
+            }
 
             $vergangen = (hrtime(true) - $t0) / 1e9;
-            if ($vergangen >= $naechsteSync) {
-                $this->sync();
+            $sync = $vergangen >= $naechsteSync;
+            $feedback = $vergangen >= $naechstesFeedback;
+            foreach ($aktiv as $n => $s) {
+                self::schonend($aktiv, $n, $ausgefallen, $log, function () use ($s, $sync, $feedback): void {
+                    if ($sync) {
+                        $s->sync();
+                    }
+                    if ($feedback) {
+                        $s->rtsp->sendenOhneAntwort('POST', '/feedback');
+                    }
+                });
+            }
+            if ($sync) {
                 $naechsteSync += self::SYNC_ABSTAND;
             }
-            if ($vergangen >= $naechstesFeedback) {
-                $this->rtsp->sendenOhneAntwort('POST', '/feedback');
+            if ($feedback) {
                 $naechstesFeedback += self::FEEDBACK_ABSTAND;
             }
             $faellig = ($i + 1) * self::FRAMES_JE_PAKET / self::ABTASTRATE;
             if ($faellig <= $vergangen) {
                 $verspaetet++;
             } else {
-                $this->bedienen($faellig - $vergangen);
+                self::alleBedienen($aktiv, $faellig - $vergangen, $ausgefallen, $log);
                 $rest = $faellig - (hrtime(true) - $t0) / 1e9;
                 if ($rest > 0) {
                     usleep((int)($rest * 1e6));
                 }
             }
-            $this->rtsp->antwortenVerwerfen();
+            foreach ($aktiv as $n => $s) {
+                self::schonend($aktiv, $n, $ausgefallen, $log, fn () => $s->rtsp->antwortenVerwerfen());
+            }
         }
         $dauer = (hrtime(true) - $t0) / 1e9;
-        ($this->log)(sprintf('%d Pakete in %.2f s gesendet, %d verspätet', $gesamt, $dauer, $verspaetet));
-        return ['pakete' => $gesamt, 'dauer' => $dauer, 'verspaetet' => $verspaetet];
+        $log(sprintf('%d Pakete in %.2f s an %d Empfänger gesendet, %d verspätet', $gesamt, $dauer, count($aktiv), $verspaetet));
+        return ['pakete' => $gesamt, 'dauer' => $dauer, 'verspaetet' => $verspaetet, 'ausgefallen' => $ausgefallen];
     }
 
-    private function starten(?float $lautstaerke): void
+    /**
+     * Arbeit an einem Strom; scheitert sie bei einem weiteren Empfänger, fällt nur dieser aus der Liste.
+     * @param array<int, AirPlayAudioStrom> $aktiv
+     */
+    private static function schonend(array &$aktiv, int $index, array &$ausgefallen, callable $log, callable $arbeit): void
+    {
+        try {
+            $arbeit();
+        } catch (Throwable $e) {
+            if ($index === 0 || !isset($aktiv[$index])) {
+                throw $e;
+            }
+            $log(sprintf('Empfänger %s ausgefallen: %s', $aktiv[$index]->host, $e->getMessage()));
+            $ausgefallen[] = $aktiv[$index]->host;
+            $aktiv[$index]->schliessen();
+            unset($aktiv[$index]);
+        }
+    }
+
+    /** Wartet höchstens $sekunden und bedient dabei die Kanäle aller Ströme (ein gemeinsames select). */
+    private static function alleBedienen(array &$aktiv, float $sekunden, array &$ausgefallen, callable $log): void
+    {
+        $lesen = [];
+        $zuordnung = [];
+        foreach ($aktiv as $n => $s) {
+            foreach ($s->sockets() as $sock) {
+                $lesen[] = $sock;
+                $zuordnung[] = [$n, $sock];
+            }
+        }
+        $schreiben = null;
+        $fehler = null;
+        $mikro = max(0, (int)($sekunden * 1e6));
+        if ($lesen === [] || @stream_select($lesen, $schreiben, $fehler, intdiv($mikro, 1000000), $mikro % 1000000) < 1) {
+            return;
+        }
+        foreach ($zuordnung as [$n, $sock]) {
+            if (in_array($sock, $lesen, true) && isset($aktiv[$n])) {
+                $s = $aktiv[$n];
+                self::schonend($aktiv, $n, $ausgefallen, $log, fn () => $s->socketBedienen($sock));
+            }
+        }
+    }
+
+    /** @param int|null $startMikro gemeinsamer Zeitanker mehrerer Ströme (Unix-Zeit in µs), null = jetzt */
+    private function starten(?float $lautstaerke, ?int $startMikro = null): void
     {
         $this->rtpSeq = random_int(0, 0xFFFF);
-        $this->startMikro = self::jetztMikro();
+        $this->startMikro = $startMikro ?? self::jetztMikro();
         $this->gesendeteFrames = 0;
         $this->ersteSync = true;
         $this->sync();
@@ -212,7 +300,7 @@ final class AirPlayAudioStrom
     /** Wartet höchstens $sekunden auf Daten und bedient Steuerverbindung, Zeit-, Steuer- und Event-Kanal. */
     public function bedienen(float $sekunden): void
     {
-        $lesen = array_values(array_filter([$this->rtsp->verbindung->socket, $this->zeit, $this->steuerung, $this->ereignisse?->verbindung->socket]));
+        $lesen = $this->sockets();
         $schreiben = null;
         $fehler = null;
         $mikro = max(0, (int)($sekunden * 1e6));
@@ -220,13 +308,25 @@ final class AirPlayAudioStrom
             return;
         }
         foreach ($lesen as $s) {
-            match (true) {
-                $s === $this->rtsp->verbindung->socket => $this->steuerverbindungLesen(),
-                $s === $this->zeit => $this->zeitAbfrageBeantworten(),
-                $s === $this->steuerung => $this->steuerPaketLesen(),
-                default => $this->ereignisseBedienen(),
-            };
+            $this->socketBedienen($s);
         }
+    }
+
+    /** @return list<resource> Kanäle, auf denen das Gerät etwas schicken kann */
+    private function sockets(): array
+    {
+        return array_values(array_filter([$this->rtsp->verbindung->socket, $this->zeit, $this->steuerung, $this->ereignisse?->verbindung->socket]));
+    }
+
+    /** @param resource $s */
+    private function socketBedienen($s): void
+    {
+        match (true) {
+            $s === $this->rtsp->verbindung->socket => $this->steuerverbindungLesen(),
+            $s === $this->zeit => $this->zeitAbfrageBeantworten(),
+            $s === $this->steuerung => $this->steuerPaketLesen(),
+            default => $this->ereignisseBedienen(),
+        };
     }
 
     private function steuerverbindungLesen(): void

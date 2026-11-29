@@ -1,13 +1,22 @@
 # Changelog
 
-## 0.12.3 (unveröffentlicht)
+## 0.13.0 (29.11.2026, Store-Beta, Stable im Review)
 
-- Debug-Fenster: Beim Aufbau des Fernsteuerkanals steht jetzt die vollständige Geräteinfo des HomePods (alle Felder,
-  auch Gruppen- und Paar-Angaben). Vorbereitung für die Untersuchung von Stereopaaren und Hilfe bei Fehlerberichten.
-- README: Betrieb über VLAN-Grenzen im Forum bestätigt; AirPlay-Klima am HomePod mini 2 bestätigt; bekannte Grenze bei
-  Stereopaaren beschrieben (Durchsage nur auf dem Haupt-HomePod, Musik läuft weiter, Lautstärke bleibt).
+- **Durchsagen am Stereopaar spielen auf beiden Lautsprechern** (Forum-Thread 145020 #11). Bisher kam der Ton nur aus
+  dem Haupt-HomePod. Jetzt bekommt jeder Lautsprecher des Paars seinen eigenen Strom, alle mit derselben Startzeit, so
+  dass sie gleichzeitig spielen (am Paar aus zwei HomePods 1. Generation gehört, 29.11.2026: kein Echo, Musik danach
+  auf beiden fortgesetzt, Lautstärke zurück). Ablauf: laufende
+  Musik am Paar anhalten, Durchsage an beide, 3 Sekunden warten, Lautstärke und Wiedergabe am Haupt-HomePod
+  wiederherstellen. Ist der zweite Lautsprecher nicht erreichbar, spielt die Durchsage trotzdem auf dem Haupt-HomePod,
+  das Ergebnis nennt den fehlenden.
+- Den zweiten Lautsprecher findet das Gerät über die Netzsuche (Symcons DNS-SD-Instanz, Bonjour-Einträge igl/gid/pgid),
+  höchstens alle 10 Minuten neu. Für HomePods in einem anderen VLAN gibt es das Feld „Weitere Lautsprecher eines
+  Stereopaars" (IP-Adressen) und den Knopf „🔍 Stereopaar suchen" mit Statuszeile.
+- Konfigurator: Die Spalte „Gerätetyp" kennzeichnet Haupt- und zweiten Lautsprecher eines Stereopaars.
+- Debug-Fenster: Beim Aufbau des Fernsteuerkanals steht die vollständige Geräteinfo des HomePods.
+- README: Abschnitt Stereopaar; Betrieb über VLAN-Grenzen im Forum bestätigt; AirPlay-Klima am HomePod mini 2 bestätigt.
 
-## 0.12.2 (28.11.2026, Store-Beta, Stable im Review)
+## 0.12.2 (28.11.2026, Store-Beta)
 
 - **HomePod mini 2 am echten Gerät geprüft** (28.11.2026, audioOS 27.0): Kennung AudioAccessory11,1 bestätigt,
   Kopplung ohne PIN, Durchsage mit Gong (0 verspätete Pakete), Musik pausiert und läuft danach mit alter Lautstärke

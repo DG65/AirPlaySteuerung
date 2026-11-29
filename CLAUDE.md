@@ -145,6 +145,20 @@
 - Testgeräte: HomePod (1. Gen.), HomePod mini, Apple TV 3, LG OLED C9, Marantz-AV-Receiver. Kein tvOS-Apple-TV
   vorhanden → Companion/MRP fürs Apple TV nur nach Vorlage, Test über Forum-Tester.
 
+## Stereopaar (0.13.0, 29.11.2026, Paar Küche .26 + Kind 1 .25, HomePod 1. Gen.)
+
+- Live belegt: Ein Strom an den Haupt-HomePod spielt nur dort, ein eigener Strom an das Mitglied nur dort (Gegenprobe
+  nur an Kind 1). Paar-Erkennung aus mDNS-TXT: Haupt igl=1 + gid + gpn, Mitglied igl=0 + pgid = gid des Haupt-HomePods;
+  spontane AirPlay-Gruppe hat keine pgid (`AirPlayGeraete::paarMitglieder`, `einordnen()['paar']`).
+- `AirPlayAudioStrom::gemeinsamAbspielen`: gemeinsamer startMikro für alle Ströme (Verfahren wie libraop PR #55, ≈25 ms),
+  ein stream_select über alle Sockets; fällt ein Mitglied aus, läuft der Rest weiter (Index 0 wirft).
+- `AirPlayAblauf::durchsage(..., $weitere)`: Haupt pausieren → alle koppeln/einrichten → gemeinsam spielen → PAAR_PAUSE 3 s
+  → Lautstärke + Play am Haupt. Gehört: 3 Durchläufe ohne Echo (20/30 %). Modulweg mit Musik (Gong + Sprache, 30 %)
+  am 29.11. vom Mac aus über `AirPlayAblauf::durchsage` bestätigt: pausiert, beide gespielt, fortgesetzt, Lautstärke zurück.
+- Trait `AirPlayGeraetPaar`: Property PairMembers (Hand, hat Vorrang), Attribute PairFound/PairCheckTs, Suche über
+  DNS-SD-GUID `{780B2D48-…}` höchstens alle PAAR_SUCHABSTAND = 600 s. Prüfstand: `test-airplay.php --paar <haupt> <mitglied> [%]`.
+- Offen: Lauf aus der Symcon-Instanz (Netzsuche über DNS-SD), Paar aus HomePod mini / 2. Gen. ungeprüft.
+
 ## Offen / nächste Stufen
 
 - **Ein Kanal-Verteiler für Audio + MRP (Code-Prüfung 22.11.2026, zurückgestellt):** `AirPlayAudioStrom::bedienen` und

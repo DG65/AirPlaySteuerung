@@ -280,11 +280,17 @@ trait AirPlayGeraetDurchsage
         $wert = $this->durchsageLautstaerke($lautstaerke);
         $fortsetzen = $this->fernsteuerungAn() && $this->ReadPropertyBoolean('ResumeAfterAnnouncement');
         $ok = $this->mitSperre(function () use ($pcm, $wert, $fortsetzen): bool {
-            $r = $this->ablauf()->durchsage($pcm, $wert, $fortsetzen);
+            $r = $this->ablauf()->durchsage($pcm, $wert, $fortsetzen, $this->paarAdressen());
             $sekunden = number_format(strlen($pcm) / 4 / AirPlayAudioStrom::ABTASTRATE, 1, ',', '');
             $meldung = $wert === null
                 ? AirPlayText::t('✅ Announcement played (%s s, volume unchanged).', $sekunden)
                 : AirPlayText::t('✅ Announcement played (%s s, volume %s %%).', $sekunden, (int)$wert);
+            if ($r['lautsprecher'] > 1) {
+                $meldung .= ' ' . AirPlayText::t('Played on %s speakers (stereo pair).', $r['lautsprecher']);
+            }
+            foreach ($r['nichtErreicht'] as $adresse => $grund) {
+                $meldung .= ' ' . AirPlayText::t('⚠️ Speaker %s of the stereo pair not reached: %s', $adresse, $grund);
+            }
             if ($r['fortgesetzt']) {
                 $meldung .= ' ' . AirPlayText::t('Playback resumed.');
             }

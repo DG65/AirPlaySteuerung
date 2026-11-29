@@ -169,6 +169,24 @@ $e = AirPlayGeraete::ausInfo(['name' => 'HomePod Kueche', 'txtAirPlay' => new Ai
 pruefe('/info mit txtAirPlay: wie die Suche eingeordnet', $e['familie'] === 'homepod' && $e['durchsage'] === 'ja' && $e['deviceId'] === '66:5B:22:32:F9:EA' && $e['name'] === 'HomePod Kueche' && $e['os'] === '27.2.1');
 $e = AirPlayGeraete::ausInfo(['name' => 'X', 'model' => 'AudioAccessory5,1', 'deviceID' => '11:22:33:44:55:66', 'features' => 4338492358388599296, 'statusFlags' => 623620]);
 pruefe('/info ohne txtAirPlay: aus den Einzelfeldern', $e['familie'] === 'homepod' && $e['durchsage'] === 'ja' && $e['deviceId'] === '11:22:33:44:55:66');
+// Stereopaar: TXT wie live am 29.11.2026 (Küche Haupt, Kind 1 Mitglied, Schlafen einzeln)
+$gid = '2DCF7E65-8246-5885-A6F7-5DE916F9FCE7+0+26AEAD12-6E83-49A7-820B-E0EEBAAF747B';
+$kueche = AirPlayGeraete::txt(['model=AudioAccessory1,1', 'gid=' . $gid, 'igl=1', 'gcgl=1', 'gpn=Küche']);
+$kind = AirPlayGeraete::txt(['model=AudioAccessory1,1', 'gid=' . $gid, 'igl=0', 'gcgl=1', 'gpn=Küche', 'pgid=' . $gid]);
+$schlafen = AirPlayGeraete::txt(['model=AudioAccessory5,1', 'gid=2BBADD05+146A84D5', 'igl=1', 'gcgl=1']);
+$mac = AirPlayGeraete::txt(['model=Mac16,7', 'gid=40BD7958', 'igl=0', 'gcgl=0']);
+$alle = [
+    ['txt' => $kueche, 'name' => 'HomePod Kueche', 'adresse' => '192.168.2.26'],
+    ['txt' => $kind, 'name' => 'HomePod Kind 1', 'adresse' => '192.168.2.25'],
+    ['txt' => $schlafen, 'name' => 'HomePod Schlafen', 'adresse' => '192.168.2.27'],
+    ['txt' => $mac, 'name' => 'MacBook', 'adresse' => '192.168.2.80'],
+];
+pruefe('Stereopaar: Mitglied zum Haupt-HomePod gefunden', AirPlayGeraete::paarMitglieder($kueche, $alle) === [['name' => 'HomePod Kind 1', 'adresse' => '192.168.2.25']]);
+pruefe('Stereopaar: einzelner HomePod und Mitglied selbst haben keine weiteren Lautsprecher',
+    AirPlayGeraete::paarMitglieder($schlafen, $alle) === [] && AirPlayGeraete::paarMitglieder($kind, $alle) === []);
+$spontan = AirPlayGeraete::txt(['gid=' . $gid, 'igl=0']);   // spontane Gruppe: gleiche gid, aber keine pgid
+pruefe('Stereopaar: spontane AirPlay-Gruppe ohne pgid zählt nicht', AirPlayGeraete::paarMitglieder($kueche, [['txt' => $spontan, 'name' => 'X', 'adresse' => '1.2.3.4']]) === []);
+pruefe('Stereopaar-Rolle in der Einordnung', AirPlayGeraete::einordnen($kueche)['paar'] === 'haupt' && AirPlayGeraete::einordnen($kind)['paar'] === 'mitglied' && AirPlayGeraete::einordnen($schlafen)['paar'] === '');
 pruefe('Protobuf-Übersicht fürs Debug-Fenster: Text, Zahl, Untermeldung, Binär',
     AirPlayProtobuf::uebersicht(AirPlayProtobuf::decode(AirPlayProtobuf::feld(2, 'string', 'Küche') . AirPlayProtobuf::feld(29, 'varint', 1)
         . AirPlayProtobuf::feld(28, 'msg', AirPlayProtobuf::feld(2, 'string', 'Kind 1')) . AirPlayProtobuf::feld(9, 'bytes', "\x01\xff"))) === '2="Küche" 29=1 28={2="Kind 1"} 9=0x01ff');
@@ -400,6 +418,33 @@ pruefe('alle Texte in locale.json', $rc === 0, implode(' ', $aus));
 // ------------------------------------------------------------------ live
 $i = array_search('--live', $argv, true);
 $k = array_search('--koppeln', $argv, true);
+$pa = array_search('--paar', $argv, true);
+if ($pa !== false) {
+    // Gemeinsamer Strom an mehrere Geräte (hörbar!): --paar <Haupt> <Mitglied> [Lautstärke %]
+    $hosts = [$argv[$pa + 1] ?? '', $argv[$pa + 2] ?? ''];
+    $prozent = (float)($argv[$pa + 3] ?? 20);
+    echo "Gemeinsamer Strom an " . implode(' + ', $hosts) . " mit $prozent %\n";
+    $log = fn (string $t) => print("        · $t\n");
+    $sitzungen = [];
+    try {
+        foreach ($hosts as $h) {
+            $s = new AirPlaySitzung($h, $log);
+            $sitzungen[] = $s;
+            $s->koppeln();
+        }
+        foreach ($sitzungen as $s) {
+            $s->audioEinrichten();
+        }
+        $r = AirPlayAudioStrom::gemeinsamAbspielen(array_map(fn ($s) => $s->strom(), $sitzungen), AirPlayAudio::klang('gong') . AirPlayAudio::klang('doorbell'), $prozent, $log);
+        pruefe('Gemeinsamer Strom', $r['verspaetet'] < 10 && $r['ausgefallen'] === [], sprintf('%d Pakete, %.2f s, %d verspätet, ausgefallen: %s', $r['pakete'], $r['dauer'], $r['verspaetet'], implode(',', $r['ausgefallen']) ?: '–'));
+    } catch (Throwable $e) {
+        pruefe('Gemeinsamer Strom', false, $e->getMessage());
+    } finally {
+        foreach ($sitzungen as $s) {
+            $s->schliessen();
+        }
+    }
+}
 if ($i !== false || $k !== false) {
     $host = $argv[($i !== false ? $i : $k) + 1] ?? '';
     echo "Live gegen $host\n";

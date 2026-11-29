@@ -32,7 +32,7 @@ final class AirPlaySitzung
     private $log;
 
     /** @param callable|null $log fn(string $text): void für Debug-Ausgaben */
-    public function __construct(private string $host, ?callable $log = null, int $port = self::PORT, float $zeitlimit = 5.0)
+    public function __construct(public readonly string $host, ?callable $log = null, int $port = self::PORT, float $zeitlimit = 5.0)
     {
         $this->log = $log ?? static function (string $text): void {
         };
@@ -69,6 +69,12 @@ final class AirPlaySitzung
         $this->fern = new AirPlayFernsteuerung($this->rtsp, $this->host, $this->k, $this->log);
         $this->fern->verbinden();
         return $this->fern;
+    }
+
+    /** Eingerichteter Audiostrom (für gemeinsames Abspielen an mehrere Geräte). */
+    public function strom(): AirPlayAudioStrom
+    {
+        return $this->strom ?? throw new LogicException('audio not set up');
     }
 
     /**

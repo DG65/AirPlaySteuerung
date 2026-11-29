@@ -34,6 +34,8 @@ final class Attrappe
     public static array $module = [];
     /** Antwort von Sys_GetNetworkInfo */
     public static array $netz = [];
+    /** Netzsuche (DNS-SD): Name → ['IPv4' => [...], 'TXTRecords' => [...]]; null = keine DNS-SD-Instanz */
+    public static ?array $mdns = null;
 
     public static function zuruecksetzen(): void
     {
@@ -155,7 +157,9 @@ function IPS_GetMedia($id) { return ['MediaUpdated' => Attrappe::$objekte[$id]['
 function IPS_DeleteMedia($id, $datei) { unset(Attrappe::$objekte[$id]); return true; }
 function IPS_SemaphoreEnter($n, $t) { return true; }
 function IPS_SemaphoreLeave($n) { return true; }
-function IPS_GetInstanceListByModuleID($guid) { return array_keys(array_filter(Attrappe::$instanzen, fn ($i) => (Attrappe::$module[get_class($i)] ?? '') === $guid)); }
+function ZC_QueryServiceType($id, $typ, $domain) { return array_map(fn ($n) => ['Name' => $n . '._airplay._tcp.local.', 'Type' => $typ, 'Domain' => 'local'], array_keys(Attrappe::$mdns ?? [])); }
+function ZC_QueryService($id, $name, $typ, $domain) { $n = (string)preg_replace('/\._airplay.*$/', '', $name); return isset(Attrappe::$mdns[$n]) ? [Attrappe::$mdns[$n]] : []; }
+function IPS_GetInstanceListByModuleID($guid) { if ($guid === '{780B2D48-916C-4D59-AD35-5A429B2355A5}') { return Attrappe::$mdns === null ? [] : [1]; } return array_keys(array_filter(Attrappe::$instanzen, fn ($i) => (Attrappe::$module[get_class($i)] ?? '') === $guid)); }
 function IPS_GetProperty($id, $name) { return Attrappe::$instanzen[$id]->eigenschaft($name); }
 function IPS_GetKernelRunlevel() { return KR_READY; }
 function Sys_GetNetworkInfo() { return Attrappe::$netz; }

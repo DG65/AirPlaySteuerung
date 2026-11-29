@@ -210,7 +210,11 @@ class AirPlayKonfigurator extends IPSModule
             }
             $zeile = [
                 'name' => $treffer !== 0 ? IPS_GetName($treffer) : $g['name'],
-                'typ' => self::typText($g),
+                'typ' => self::typText($g) . match ($g['paar'] ?? '') {
+                    'haupt' => ' · ' . AirPlayText::t('stereo pair, main speaker'),
+                    'mitglied' => ' · ' . AirPlayText::t('stereo pair, second speaker (create the main speaker)'),
+                    default => '',
+                },
                 'adresse' => $g['adresse'],
                 'software' => $g['os'],
                 'durchsage' => self::durchsageText($g),
