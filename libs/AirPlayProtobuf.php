@@ -109,6 +109,39 @@ final class AirPlayProtobuf
         return $out;
     }
 
+    /**
+     * Lesbare Übersicht einer dekodierten Nachricht für das Debug-Fenster: „Feld=Wert", Texte gekürzt, Untermeldungen
+     * bis $tiefe aufgeklappt, alles andere als Hex. Für Diagnosen, wenn ein Gerät unbekannte Felder schickt.
+     */
+    public static function uebersicht(array $d, int $tiefe = 1): string
+    {
+        $teile = [];
+        foreach ($d as $nr => $werte) {
+            foreach ($werte as $w) {
+                if (is_int($w)) {
+                    $teile[] = $nr . '=' . $w;
+                    continue;
+                }
+                if ($w !== '' && preg_match('//u', $w) === 1 && preg_match('/[\x00-\x08\x0E-\x1F]/', $w) !== 1) {
+                    $teile[] = $nr . '="' . mb_strimwidth($w, 0, 60, '…', 'UTF-8') . '"';
+                    continue;
+                }
+                if ($tiefe > 0 && $w !== '') {
+                    try {
+                        $innen = self::decode($w);
+                        if ($innen !== []) {
+                            $teile[] = $nr . '={' . self::uebersicht($innen, $tiefe - 1) . '}';
+                            continue;
+                        }
+                    } catch (Throwable) {
+                    }
+                }
+                $teile[] = $nr . '=0x' . substr(bin2hex($w), 0, 32) . (strlen($w) > 16 ? '…' : '');
+            }
+        }
+        return implode(' ', $teile);
+    }
+
     // ------------------------------------------------------------------ Lesehilfen (erstes Vorkommen)
 
     public static function int(array $d, int $nr, ?int $standard = null): ?int

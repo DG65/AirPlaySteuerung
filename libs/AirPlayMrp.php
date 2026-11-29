@@ -79,6 +79,8 @@ final class AirPlayMrp
     public ?float $lautstaerke = null;
     public string $geraeteUid = '';
     public string $geraeteName = '';
+    /** Alle Felder der DeviceInfo lesbar (Debug-Fenster; z. B. Gruppen-/Paar-Angaben bei Stereopaaren). */
+    public string $geraeteInfoText = '';
     /** @var array<string, bool> eingegangene Antworten je identifier */
     private array $antworten = [];
     /** @var array<string, array{sendError:int, status:?int}> Ergebnisse von Befehlen je identifier */
@@ -178,6 +180,7 @@ final class AirPlayMrp
             case self::DEVICE_INFO:
                 $this->geraeteUid = (string)(AirPlayProtobuf::text($innen, 35) ?: AirPlayProtobuf::text($innen, 19) ?: '');
                 $this->geraeteName = (string)AirPlayProtobuf::text($innen, 2);
+                $this->geraeteInfoText = AirPlayProtobuf::uebersicht($innen, 1);
                 break;
             case self::VOLUME_DID_CHANGE:
                 $v = AirPlayProtobuf::float($innen, 1);

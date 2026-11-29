@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.12.2 (unveröffentlicht)
+## 0.12.3 (unveröffentlicht)
+
+- Debug-Fenster: Beim Aufbau des Fernsteuerkanals steht jetzt die vollständige Geräteinfo des HomePods (alle Felder,
+  auch Gruppen- und Paar-Angaben). Vorbereitung für die Untersuchung von Stereopaaren und Hilfe bei Fehlerberichten.
+- README: Betrieb über VLAN-Grenzen im Forum bestätigt; AirPlay-Klima am HomePod mini 2 bestätigt; bekannte Grenze bei
+  Stereopaaren beschrieben (Durchsage nur auf dem Haupt-HomePod, Musik läuft weiter, Lautstärke bleibt).
+
+## 0.12.2 (28.11.2026, Store-Beta, Stable im Review)
 
 - **HomePod mini 2 am echten Gerät geprüft** (28.11.2026, audioOS 27.0): Kennung AudioAccessory11,1 bestätigt,
   Kopplung ohne PIN, Durchsage mit Gong (0 verspätete Pakete), Musik pausiert und läuft danach mit alter Lautstärke

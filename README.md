@@ -5,7 +5,7 @@ ohne Docker, ohne Zusatzsoftware auf dem Symcon-Rechner.
 
 [English version](README.en.md)
 
-> **Status: Beta 0.12.2.** Durchsagen, Fortsetzen danach, Anzeige und Steuerung sind an HomePod
+> **Status: Beta 0.12.3.** Durchsagen, Fortsetzen danach, Anzeige und Steuerung sind an HomePod
 > (1. Generation), HomePod mini und HomePod mini 2 geprüft. Apple TV mit tvOS ist nach derselben Vorlage gebaut, aber
 > noch nicht an echter Hardware getestet. Bisher nur im Prüfstand, noch nicht im Alltag erprobt: Wecker, geplante
 > Ansagen, Nachtgrenze, Gruppen, Anwesenheit und die Push-Mitteilung von AirPlay-Klima. Die Online-Stimmen (Azure,
@@ -92,7 +92,8 @@ weil mDNS im eigenen Netzsegment bleibt. Im Konfigurator unter der Liste die IP-
 „Erstellen". Eine feste Adresse (DHCP-Reservierung) ist sinnvoll. Die Firewall zwischen den VLANs muss Verkehr
 zwischen Symcon und dem HomePod in beide Richtungen erlauben: TCP 7000 und wechselnde TCP-/UDP-Ports, die der HomePod
 je Sitzung zuweist; während einer Durchsage schickt der HomePod außerdem Zeitanfragen per UDP an Symcon. Am
-einfachsten ist eine Regel, die zwischen der Symcon-IP und den HomePod-IPs allen Verkehr erlaubt.
+einfachsten ist eine Regel, die zwischen der Symcon-IP und den HomePod-IPs allen Verkehr erlaubt. Über VLAN-Grenzen
+im Forum bestätigt (28.11.2026): Verbindung, Gong, Anzeige und Sprachausgabe.
 
 ## Verwendung in Skripten
 
@@ -291,7 +292,11 @@ für Home Assistant.
   Abfrage-Abstand Verzögerung. Eine Abfrage hält einen PHP-Thread etwa 2 Sekunden.
 - HomePod mini 2 (2026, Kennung AudioAccessory11,1) ist am echten Gerät geprüft (Durchsage mit Fortsetzen, Anzeige,
   Cover). HomePod (2. Generation) erkennt der Konfigurator und legt ihn mit Anzeige und Steuerung an; er steht auf
-  „⚠️ ungeprüft", bis jemand ihn im Forum-Thread bestätigt. AirPlay-Klima am mini 2 ist noch nicht geprüft.
+  „⚠️ ungeprüft", bis jemand ihn im Forum-Thread bestätigt. AirPlay-Klima liefert auch am mini 2 Temperatur und
+  Luftfeuchte.
+- Stereopaare: Bisher spielt eine Durchsage nur auf dem Haupt-HomePod, die Musik wird dabei nicht angehalten und die
+  Lautstärke danach nicht zurückgestellt (Rückmeldung aus dem Forum, 29.11.2026). Wird untersucht; bis dahin einzelne
+  HomePods verwenden.
 - Apple TV (tvOS): Anzeige und Steuerung der Wiedergabe sind nach Vorlage gebaut, aber ungeprüft. Ein/Aus,
   Fernbedienungstasten und Apps sind nicht vorgesehen (siehe „Ziele und Abgrenzung").
 - Geräte anderer Hersteller mit AirPlay 2 (z. B. AV-Receiver) stehen auf „⚠️ ungeprüft": Sie bieten

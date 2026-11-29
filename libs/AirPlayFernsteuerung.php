@@ -80,6 +80,7 @@ final class AirPlayFernsteuerung
         [$info, $id] = AirPlayMrp::geraeteInfo('Symcon', AirPlayZufall::uuid());
         $this->daten->senden($info);
         $this->warteAufAntwort($id, 5.0);
+        ($this->log)('Geräteinfo: ' . $this->mrp->geraeteInfoText);
         $this->daten->senden(AirPlayMrp::verbindungsZustand()[0]);
         $this->daten->senden(AirPlayMrp::aktualisierungen()[0]);
         $this->naechstesFeedback = microtime(true) + self::FEEDBACK_ABSTAND;

@@ -5,7 +5,7 @@ no Docker, no additional software on the Symcon host.
 
 [Deutsche Version](README.md)
 
-> **Status: beta 0.12.2.** Announcements, resuming afterwards, display and control have been tested on
+> **Status: beta 0.12.3.** Announcements, resuming afterwards, display and control have been tested on
 > HomePod (1st generation), HomePod mini and HomePod mini 2. Apple TV with tvOS follows the same reference, but has not
 > been tested on real hardware yet. So far only covered by the test bench, not yet proven in daily use: alarm clock,
 > scheduled announcements, night limit, groups, presence and the push notification of AirPlay-Klima. The online voices
@@ -91,7 +91,8 @@ click "➕ Add". The configurator asks the device directly and then shows it lik
 fixed address (DHCP reservation) is recommended. The firewall between the VLANs must allow traffic between Symcon and
 the HomePod in both directions: TCP 7000 and changing TCP/UDP ports that the HomePod assigns per session; during an
 announcement the HomePod also sends timing requests via UDP to Symcon. The simplest is a rule allowing all traffic
-between the Symcon IP and the HomePod IPs.
+between the Symcon IP and the HomePod IPs. Confirmed across VLAN
+boundaries in the forum (28.11.2026): connection, chime, display and speech output.
 
 ## Scripting
 
@@ -287,7 +288,10 @@ Home automations sometimes stop running; switching them off and on again helps. 
   keeps a PHP thread busy for about 2 seconds.
 - HomePod mini 2 (2026, identifier AudioAccessory11,1) is tested on real hardware (announcement with resume, display,
   artwork). HomePod (2nd generation) is recognised by the configurator and created with display and control; it is
-  shown as "⚠️ untested" until someone confirms it in the forum thread. AirPlay-Klima on the mini 2 is not tested yet.
+  shown as "⚠️ untested" until someone confirms it in the forum thread. AirPlay-Klima also delivers temperature and
+  humidity on the mini 2.
+- Stereo pairs: so far an announcement only plays on the main HomePod, music is not paused and the volume is not
+  restored afterwards (forum feedback, 29.11.2026). Being investigated; until then use single HomePods.
 - Apple TV (tvOS): display and playback control follow the reference but are untested. Power, remote
   buttons and apps are not planned (see "Goals and scope").
 - AirPlay 2 receivers from other manufacturers (e.g. AV receivers) are shown as "⚠️ untested": they

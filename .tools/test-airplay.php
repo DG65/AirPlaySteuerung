@@ -169,6 +169,9 @@ $e = AirPlayGeraete::ausInfo(['name' => 'HomePod Kueche', 'txtAirPlay' => new Ai
 pruefe('/info mit txtAirPlay: wie die Suche eingeordnet', $e['familie'] === 'homepod' && $e['durchsage'] === 'ja' && $e['deviceId'] === '66:5B:22:32:F9:EA' && $e['name'] === 'HomePod Kueche' && $e['os'] === '27.2.1');
 $e = AirPlayGeraete::ausInfo(['name' => 'X', 'model' => 'AudioAccessory5,1', 'deviceID' => '11:22:33:44:55:66', 'features' => 4338492358388599296, 'statusFlags' => 623620]);
 pruefe('/info ohne txtAirPlay: aus den Einzelfeldern', $e['familie'] === 'homepod' && $e['durchsage'] === 'ja' && $e['deviceId'] === '11:22:33:44:55:66');
+pruefe('Protobuf-Übersicht fürs Debug-Fenster: Text, Zahl, Untermeldung, Binär',
+    AirPlayProtobuf::uebersicht(AirPlayProtobuf::decode(AirPlayProtobuf::feld(2, 'string', 'Küche') . AirPlayProtobuf::feld(29, 'varint', 1)
+        . AirPlayProtobuf::feld(28, 'msg', AirPlayProtobuf::feld(2, 'string', 'Kind 1')) . AirPlayProtobuf::feld(9, 'bytes', "\x01\xff"))) === '2="Küche" 29=1 28={2="Kind 1"} 9=0x01ff');
 
 echo "Audio\n";
 function wav(int $rate, int $kanaele, int $bits, string $daten): string
