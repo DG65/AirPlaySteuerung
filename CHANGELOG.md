@@ -1,6 +1,15 @@
 # Changelog
 
-## 0.13.0 (29.11.2026, Store-Beta, Stable im Review)
+## 0.13.1 (01.12.2026, Store-Beta, Stable im Review)
+
+- **ElevenLabs: verständliche Meldungen beim Schlüssel** (Forum-Thread 145020 #13). Wer statt des Schlüssels dessen
+  Kennung einträgt, bekommt beim Speichern sofort den Hinweis, dass Schlüssel mit `sk_` beginnen und nur einmal beim
+  Erstellen angezeigt werden. Lehnt ElevenLabs einen Schlüssel ab (HTTP 401), nennt die Meldung jetzt die Begründung
+  von ElevenLabs und die nötigen Berechtigungen „Text to Speech" und „Voices" (Lesen). Ein unbekannter Schlüssel (HTTP 400)
+  wird auf Deutsch gemeldet.
+- Hinweis im Panel Sprachdienst: welche Berechtigungen der ElevenLabs-Schlüssel braucht.
+
+## 0.13.0 (29.11.2026, Store-Beta)
 
 - **Durchsagen am Stereopaar spielen auf beiden Lautsprechern** (Forum-Thread 145020 #11). Bisher kam der Ton nur aus
   dem Haupt-HomePod. Jetzt bekommt jeder Lautsprecher des Paars seinen eigenen Strom, alle mit derselben Startzeit, so

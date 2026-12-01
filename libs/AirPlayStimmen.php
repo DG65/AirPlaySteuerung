@@ -68,7 +68,13 @@ final class AirPlayStimmen
         if ($detail === '') {
             $detail = mb_substr(trim(strip_tags($antwort)), 0, 160);
         }
+        // ElevenLabs liefert einen Kennwert in detail.status (live 01.12.2026: ungültiger Schlüssel = HTTP 400
+        // invalid_api_key, Kennung statt Schlüssel = invalid_api_key_prefix; eingeschränkter Schlüssel = 401 missing_permissions)
+        $code = is_array($json) && is_array($json['detail'] ?? null) ? (string)($json['detail']['status'] ?? $json['detail']['code'] ?? '') : '';
         return match (true) {
+            $dienst === 'ElevenLabs' && $code === 'invalid_api_key_prefix' => new AirPlayFehler(AirPlayElevenLabs::KEIN_SCHLUESSEL),
+            $dienst === 'ElevenLabs' && $code === 'invalid_api_key' => new AirPlayFehler('ElevenLabs does not know this key — create a new key and copy it right away (it starts with sk_)'),
+            $dienst === 'ElevenLabs' && ($status === 401 || $status === 403 || $code === 'missing_permissions') => new AirPlayFehler('ElevenLabs rejects the key (HTTP %s): %s — the key needs the permissions "Text to Speech" and "Voices" (read), set them for the key at ElevenLabs under API Keys', $status, $detail !== '' ? $detail : '–'),
             ($status === 401 || $status === 403) && $dienst === 'Azure' => new AirPlayFehler('%s rejects the key (HTTP %s) — check key and region', $dienst, $status),
             $status === 401 || $status === 403 => new AirPlayFehler('%s rejects the key (HTTP %s)', $dienst, $status),
             $status === 429 => new AirPlayFehler('%s: quota or request limit reached (HTTP 429)', $dienst),
@@ -153,11 +159,23 @@ final class AirPlayElevenLabs implements AirPlaySprachdienst
     /** Flash v2.5: Deutsch, halber Zeichenpreis gegenüber Multilingual v2 — schont das Freikontingent. */
     public const STANDARD_MODELL = 'eleven_flash_v2_5';
 
+    /** Meldung, wenn statt des Schlüssels (sk_…) die Kennung des Schlüssels eingetragen ist (Forum 145020 #13). */
+    public const KEIN_SCHLUESSEL = 'This is not an ElevenLabs API key: keys start with sk_. Probably the key ID was copied — the key itself is only shown once when it is created, so create a new one and copy it right away';
+
     public function __construct(private string $schluessel, private string $stimme, private string $modell)
     {
         if (trim($schluessel) === '') {
             throw new AirPlayFehler('no key saved for %s', 'ElevenLabs');
         }
+        if (!self::schluesselGueltig($schluessel)) {
+            throw new AirPlayFehler(self::KEIN_SCHLUESSEL);
+        }
+    }
+
+    /** Grobe Formprüfung ohne Netz: ElevenLabs-Schlüssel beginnen mit „sk_" (Antwort der API bei anderem Anfang). */
+    public static function schluesselGueltig(string $schluessel): bool
+    {
+        return str_starts_with(trim($schluessel), 'sk_');
     }
 
     public function wav(string $text): string

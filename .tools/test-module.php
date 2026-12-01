@@ -60,6 +60,14 @@ pruefe('Fehler landet in GetLastError', $s->GetSpeech('   ') === '' && $s->GetLa
 $s->setzen('Service', 'azure');
 $s->ApplyChanges();
 pruefe('Online-Dienst ohne Schlüssel: Status 201', $s->status === 201);
+ob_start();
+$s->UISaveKey('elevenlabs', '0123456789abcdef');
+$ausgabe = ob_get_clean();
+pruefe('ElevenLabs: Kennung statt Schlüssel wird beim Speichern abgewiesen', str_contains($ausgabe, 'sk_') && !isset(json_decode($s->ReadAttributeString('Keys'), true)['elevenlabs']));
+ob_start();
+$s->UISaveKey('elevenlabs', 'sk_test');
+ob_end_clean();
+pruefe('ElevenLabs: Schlüssel mit sk_ wird gespeichert', (json_decode($s->ReadAttributeString('Keys'), true)['elevenlabs'] ?? '') === 'sk_test');
 $s->setzen('Service', 'piper');
 $s->ApplyChanges();
 $form = json_decode($s->GetConfigurationForm(), true);

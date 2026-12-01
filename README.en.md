@@ -242,8 +242,9 @@ rejected", key and region do not match.
 ### ElevenLabs
 
 1. Create an account at [elevenlabs.io](https://elevenlabs.io) (the free plan is enough to try it).
-2. Open **API Keys** in your account → "Create API Key". If you restrict the permissions, the module needs
-   text-to-speech and read access to voices. Copy the key right away, it is shown only once.
+2. Open **API Keys** in your account → "Create API Key". ElevenLabs creates new keys with restricted permissions; the
+   module needs **Text to Speech** and **Voices** (read), otherwise you get HTTP 401. Copy the key right away: it starts
+   with `sk_` and is shown only once. Later ElevenLabs only shows the key ID, which the module does not accept.
 3. In the speech output instance: service "ElevenLabs" → apply → paste the key → "🔑 Save key".
 4. "🔍 Show voices" lists the voices of your account with their ID. Copy a **voice ID** into the field "Voice"
    (ElevenLabs always needs one) → apply → "▶️ Create speech".

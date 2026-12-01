@@ -132,6 +132,9 @@
 - Schlüssel im Attribut `Keys` (Credentials-Regel), Zwischenspeicher = versteckte Ton-Medien `C<sha256[0:24]>`.
   Gerät holt Ton per `AIRPS_GetSpeech` (Base64); alte Geräte-Property PiperServer bleibt Rückfall.
 - Ungetestet mit echten Schlüsseln: Azure/ElevenLabs/Google (nur 401/400 mit falschem Schlüssel geprüft).
+- ElevenLabs-Antworten (live 01.12.2026 mit erfundenen Schlüsseln): ungültig = HTTP 400 `detail.status` invalid_api_key,
+  ohne `sk_` = 400 invalid_api_key_prefix; 401 = gültiger, aber eingeschränkter Schlüssel (missing_permissions, braucht
+  Text to Speech + Voices read). `httpFehler` wertet detail.status aus, `UISaveKey` weist Schlüssel ohne `sk_` ab (0.13.1).
 
 ## Geräteerkennung (`libs/AirPlayGeraete.php`)
 

@@ -244,8 +244,10 @@ Stimmen. Meldet Azure „Schlüssel abgelehnt", passen Schlüssel und Region nic
 ### ElevenLabs
 
 1. Auf [elevenlabs.io](https://elevenlabs.io) ein Konto anlegen (der kostenlose Tarif genügt zum Ausprobieren).
-2. Im Konto den Bereich **API Keys** öffnen → „Create API Key". Werden die Rechte eingeschränkt, braucht das Modul
-   Text-to-Speech und das Lesen der Stimmen. Den Schlüssel sofort kopieren, er wird nur einmal angezeigt.
+2. Im Konto den Bereich **API Keys** öffnen → „Create API Key". ElevenLabs legt neue Schlüssel eingeschränkt an; das
+   Modul braucht die Berechtigungen **Text to Speech** und **Voices** (Lesen), sonst kommt HTTP 401. Den Schlüssel
+   sofort kopieren: Er beginnt mit `sk_` und wird nur einmal angezeigt. Später zeigt ElevenLabs nur noch die Kennung
+   des Schlüssels, die das Modul nicht annimmt.
 3. In der Sprachausgabe-Instanz: Dienst „ElevenLabs" → übernehmen → Schlüssel einfügen → „🔑 Schlüssel speichern".
 4. „🔍 Stimmen anzeigen" listet die Stimmen des Kontos mit ihrer ID. Eine **Stimmen-ID** in das Feld „Stimme" kopieren
    (ElevenLabs braucht immer eine) → übernehmen → „▶️ Sprache erzeugen".

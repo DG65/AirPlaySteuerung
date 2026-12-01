@@ -375,7 +375,13 @@ $fehlt = function (array $e): string {
 pruefe('ohne Schlüssel klare Meldung (Azure, ElevenLabs, Google)', $fehlt(['dienst' => 'azure', 'stimme' => '', 'region' => 'westeurope']) === 'no key saved for %s'
     && $fehlt(['dienst' => 'elevenlabs', 'stimme' => '']) === 'no key saved for %s' && $fehlt(['dienst' => 'google', 'stimme' => '']) === 'no key saved for %s');
 pruefe('Azure-Region wird geprüft', $fehlt(['dienst' => 'azure', 'stimme' => '', 'schluessel' => 'k', 'region' => 'west europe']) === 'Azure region missing or invalid (e.g. germanywestcentral, westeurope)');
-pruefe('ElevenLabs verlangt eine Stimmen-ID (ohne Netz)', str_starts_with($fehlt(['dienst' => 'elevenlabs', 'stimme' => 'Rachel!', 'schluessel' => 'k']), 'ElevenLabs needs a voice ID'));
+pruefe('ElevenLabs verlangt eine Stimmen-ID (ohne Netz)', str_starts_with($fehlt(['dienst' => 'elevenlabs', 'stimme' => 'Rachel!', 'schluessel' => 'sk_k']), 'ElevenLabs needs a voice ID'));
+pruefe('ElevenLabs: Kennung statt Schlüssel wird ohne Netz erkannt', $fehlt(['dienst' => 'elevenlabs', 'stimme' => 'abcdefghij', 'schluessel' => '0123456789abcdef']) === AirPlayElevenLabs::KEIN_SCHLUESSEL
+    && AirPlayElevenLabs::schluesselGueltig(' sk_abc ') && !AirPlayElevenLabs::schluesselGueltig('abc'));
+pruefe('ElevenLabs-Antworten (live 01.12.2026): Präfix, ungültig, fehlende Berechtigung mit Text',
+    AirPlayStimmen::httpFehler('ElevenLabs', 400, '{"detail":{"type":"authentication_error","code":"invalid_api_key","message":"API key must start with \'sk_\'.","status":"invalid_api_key_prefix"}}')->vorlage === AirPlayElevenLabs::KEIN_SCHLUESSEL
+    && str_starts_with(AirPlayStimmen::httpFehler('ElevenLabs', 400, '{"detail":{"code":"invalid_api_key","message":"API key is invalid.","status":"invalid_api_key"}}')->vorlage, 'ElevenLabs does not know this key')
+    && str_contains(AirPlayStimmen::httpFehler('ElevenLabs', 401, '{"detail":{"status":"missing_permissions","message":"The API key you used is missing the permission voices_read to execute this operation."}}')->getMessage(), 'missing the permission voices_read'));
 pruefe('unbekannter Dienst', $fehlt(['dienst' => 'siri', 'stimme' => '']) === 'unknown speech service %s');
 pruefe('HTTP-Fehler: 401 Azure mit Region, 401 sonst, 429, Text aus JSON',
     AirPlayStimmen::httpFehler('Azure', 401, '')->vorlage === '%s rejects the key (HTTP %s) — check key and region'

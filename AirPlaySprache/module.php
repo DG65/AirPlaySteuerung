@@ -148,6 +148,10 @@ class AirPlaySprache extends IPSModule
             echo AirPlayText::t('Piper needs no key.');
             return;
         }
+        if ($Service === 'elevenlabs' && trim($Key) !== '' && !AirPlayElevenLabs::schluesselGueltig($Key)) {
+            echo AirPlayText::t('❌ %s', AirPlayText::t(AirPlayElevenLabs::KEIN_SCHLUESSEL));
+            return;
+        }
         $schluessel = json_decode($this->ReadAttributeString('Keys'), true) ?: [];
         $schluessel[$Service] = trim($Key);
         $this->WriteAttributeString('Keys', (string)json_encode($schluessel));
@@ -329,7 +333,7 @@ class AirPlaySprache extends IPSModule
         return [
             'Piper: free and offline, needs a Piper server in your network (e.g. the Docker container rhasspy/wyoming-piper, guide in the README). No key.',
             'Microsoft Azure: in the Azure portal create a resource "Speech" (free tier F0 includes 500,000 characters per month). Copy "Key 1" and the region (e.g. germanywestcentral). German voices e.g. de-DE-KatjaNeural, de-DE-ConradNeural.',
-            'ElevenLabs: sign up on elevenlabs.io, create an API key in the profile. The free plan includes about 10,000 characters per month. Enter a voice ID ("Show voices").',
+            'ElevenLabs: sign up on elevenlabs.io and create an API key with the permissions "Text to Speech" and "Voices" (read). Copy the key right away — it starts with sk_ and is shown only once. The free plan includes about 10,000 characters per month. Enter a voice ID ("Show voices").',
             'Google Cloud: create a project, enable "Cloud Text-to-Speech API", set up billing and create an API key (restrict it to this API). Without a voice, Google picks a German standard voice.',
             'Cache: identical texts with the same voice are created only once and then played from Symcon — the hourly time announcement, for example, costs quota only on the first day. The recordings are hidden sound media below this instance.',
             'Group announcement: AIRPS_SayGroup(id, group, text, volume, chime) speaks on all AirPlay devices that use this instance and belong to the group (field "Groups" in the device; empty group = all). Returns the number of devices.',
