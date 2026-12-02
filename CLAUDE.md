@@ -135,6 +135,8 @@
 - ElevenLabs-Antworten (live 01.12.2026 mit erfundenen Schlüsseln): ungültig = HTTP 400 `detail.status` invalid_api_key,
   ohne `sk_` = 400 invalid_api_key_prefix; 401 = gültiger, aber eingeschränkter Schlüssel (missing_permissions, braucht
   Text to Speech + Voices read). `httpFehler` wertet detail.status aus, `UISaveKey` weist Schlüssel ohne `sk_` ab (0.13.1).
+  401 `detected_unusual_activity` = Gratis-Sperre durch ElevenLabs (Forum #15, echter Schlüssel, Stimmenliste ging) → eigene
+  Meldung ohne Berechtigungshinweis (0.13.2).
 
 ## Geräteerkennung (`libs/AirPlayGeraete.php`)
 

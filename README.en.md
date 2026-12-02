@@ -245,6 +245,9 @@ rejected", key and region do not match.
 2. Open **API Keys** in your account → "Create API Key". ElevenLabs creates new keys with restricted permissions; the
    module needs **Text to Speech** and **Voices** (read), otherwise you get HTTP 401. Copy the key right away: it starts
    with `sk_` and is shown only once. Later ElevenLabs only shows the key ID, which the module does not accept.
+   If ElevenLabs reports "unusual activity" (free tier disabled), the key is fine: ElevenLabs blocks the free plan when it
+   suspects several free accounts behind the same internet address (e.g. shared connections). Only a paid plan or another
+   address solves this.
 3. In the speech output instance: service "ElevenLabs" → apply → paste the key → "🔑 Save key".
 4. "🔍 Show voices" lists the voices of your account with their ID. Copy a **voice ID** into the field "Voice"
    (ElevenLabs always needs one) → apply → "▶️ Create speech".

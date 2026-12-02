@@ -382,6 +382,10 @@ pruefe('ElevenLabs-Antworten (live 01.12.2026): Präfix, ungültig, fehlende Ber
     AirPlayStimmen::httpFehler('ElevenLabs', 400, '{"detail":{"type":"authentication_error","code":"invalid_api_key","message":"API key must start with \'sk_\'.","status":"invalid_api_key_prefix"}}')->vorlage === AirPlayElevenLabs::KEIN_SCHLUESSEL
     && str_starts_with(AirPlayStimmen::httpFehler('ElevenLabs', 400, '{"detail":{"code":"invalid_api_key","message":"API key is invalid.","status":"invalid_api_key"}}')->vorlage, 'ElevenLabs does not know this key')
     && str_contains(AirPlayStimmen::httpFehler('ElevenLabs', 401, '{"detail":{"status":"missing_permissions","message":"The API key you used is missing the permission voices_read to execute this operation."}}')->getMessage(), 'missing the permission voices_read'));
+pruefe('ElevenLabs-Gratissperre (Forum #15): eigene Meldung ohne Berechtigungshinweis, andere 401 nur mit Text',
+    str_starts_with(AirPlayStimmen::httpFehler('ElevenLabs', 401, '{"detail":{"status":"detected_unusual_activity","message":"Unusual activity has been detected on your account, so Free Tier access has been disabled."}}')->vorlage, 'ElevenLabs has blocked the free plan')
+    && AirPlayStimmen::httpFehler('ElevenLabs', 401, '{"detail":{"status":"quota_exceeded","message":"x"}}')->vorlage === 'ElevenLabs rejects the request (HTTP %s): %s'
+    && str_contains(AirPlayStimmen::httpFehler('ElevenLabs', 401, '')->vorlage, 'Text to Speech'));
 pruefe('unbekannter Dienst', $fehlt(['dienst' => 'siri', 'stimme' => '']) === 'unknown speech service %s');
 pruefe('HTTP-Fehler: 401 Azure mit Region, 401 sonst, 429, Text aus JSON',
     AirPlayStimmen::httpFehler('Azure', 401, '')->vorlage === '%s rejects the key (HTTP %s) — check key and region'

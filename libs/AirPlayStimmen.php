@@ -74,7 +74,11 @@ final class AirPlayStimmen
         return match (true) {
             $dienst === 'ElevenLabs' && $code === 'invalid_api_key_prefix' => new AirPlayFehler(AirPlayElevenLabs::KEIN_SCHLUESSEL),
             $dienst === 'ElevenLabs' && $code === 'invalid_api_key' => new AirPlayFehler('ElevenLabs does not know this key — create a new key and copy it right away (it starts with sk_)'),
-            $dienst === 'ElevenLabs' && ($status === 401 || $status === 403 || $code === 'missing_permissions') => new AirPlayFehler('ElevenLabs rejects the key (HTTP %s): %s — the key needs the permissions "Text to Speech" and "Voices" (read), set them for the key at ElevenLabs under API Keys', $status, $detail !== '' ? $detail : '–'),
+            // Gratis-Sperre (Forum 145020 #15): Schlüssel ist in Ordnung, ElevenLabs sperrt den kostenlosen Tarif für diese
+            // Internetadresse (help.elevenlabs.io 19038821127569) — kein Berechtigungshinweis
+            $dienst === 'ElevenLabs' && $code === 'detected_unusual_activity' => new AirPlayFehler('ElevenLabs has blocked the free plan for this account or internet address (HTTP %s, "unusual activity"). The key itself is fine. ElevenLabs lifts this only with a paid plan or from another internet address; Piper works locally without an account', $status),
+            $dienst === 'ElevenLabs' && ($code === 'missing_permissions' || (($status === 401 || $status === 403) && $code === '')) => new AirPlayFehler('ElevenLabs rejects the key (HTTP %s): %s — the key needs the permissions "Text to Speech" and "Voices" (read), set them for the key at ElevenLabs under API Keys', $status, $detail !== '' ? $detail : '–'),
+            $dienst === 'ElevenLabs' && ($status === 401 || $status === 403) => new AirPlayFehler('ElevenLabs rejects the request (HTTP %s): %s', $status, $detail !== '' ? $detail : '–'),
             ($status === 401 || $status === 403) && $dienst === 'Azure' => new AirPlayFehler('%s rejects the key (HTTP %s) — check key and region', $dienst, $status),
             $status === 401 || $status === 403 => new AirPlayFehler('%s rejects the key (HTTP %s)', $dienst, $status),
             $status === 429 => new AirPlayFehler('%s: quota or request limit reached (HTTP 429)', $dienst),

@@ -248,6 +248,9 @@ Stimmen. Meldet Azure „Schlüssel abgelehnt", passen Schlüssel und Region nic
    Modul braucht die Berechtigungen **Text to Speech** und **Voices** (Lesen), sonst kommt HTTP 401. Den Schlüssel
    sofort kopieren: Er beginnt mit `sk_` und wird nur einmal angezeigt. Später zeigt ElevenLabs nur noch die Kennung
    des Schlüssels, die das Modul nicht annimmt.
+   Meldet ElevenLabs „ungewöhnliche Aktivität" (Free Tier gesperrt), ist der Schlüssel in Ordnung: ElevenLabs sperrt den
+   kostenlosen Tarif, wenn es mehrere Gratiskonten hinter derselben Internetadresse vermutet (etwa bei geteilten
+   Anschlüssen). Das lässt sich nur mit einem bezahlten Tarif oder einer anderen Adresse lösen.
 3. In der Sprachausgabe-Instanz: Dienst „ElevenLabs" → übernehmen → Schlüssel einfügen → „🔑 Schlüssel speichern".
 4. „🔍 Stimmen anzeigen" listet die Stimmen des Kontos mit ihrer ID. Eine **Stimmen-ID** in das Feld „Stimme" kopieren
    (ElevenLabs braucht immer eine) → übernehmen → „▶️ Sprache erzeugen".

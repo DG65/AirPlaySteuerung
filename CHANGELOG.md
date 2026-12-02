@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.13.1 (01.12.2026, Store-Beta, Stable im Review)
+## 0.13.2 (02.12.2026, Store-Beta, Stable im Review)
+
+- ElevenLabs: Sperrt ElevenLabs den kostenlosen Tarif wegen „ungewöhnlicher Aktivität" (HTTP 401, Forum-Thread 145020 #15),
+  sagt die Meldung das jetzt klar: Der Schlüssel ist in Ordnung, helfen nur ein bezahlter Tarif oder eine andere
+  Internetadresse. Bisher hing an jeder 401-Meldung der irreführende Hinweis auf fehlende Berechtigungen; der steht jetzt
+  nur noch dort, wo wirklich eine Berechtigung fehlt.
+
+## 0.13.1 (01.12.2026, Store-Beta)
 
 - **ElevenLabs: verständliche Meldungen beim Schlüssel** (Forum-Thread 145020 #13). Wer statt des Schlüssels dessen
   Kennung einträgt, bekommt beim Speichern sofort den Hinweis, dass Schlüssel mit `sk_` beginnen und nur einmal beim
