@@ -30,7 +30,7 @@ trait AirPlayGeraetWiedergabe
         }
         return $this->mitSperre(function (): bool {
             try {
-                $this->wiedergabeSchreiben($this->ablauf()->zustand(self::coverTitel($this->ReadAttributeString('CoverKey'))));
+                $this->wiedergabeSchreiben($this->mitNachfuehrung(fn () => $this->ablauf()->zustand(self::coverTitel($this->ReadAttributeString('CoverKey')))));
                 $this->erreichbar(true);
                 return true;
             } catch (Throwable $e) {

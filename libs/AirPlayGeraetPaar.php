@@ -84,30 +84,19 @@ trait AirPlayGeraetPaar
     private function paarSuchen(): void
     {
         $this->WriteAttributeInteger('PairCheckTs', time());
-        $dnssd = IPS_GetInstanceListByModuleID(self::GUID_DNSSD);
-        if ($dnssd === [] || $this->host() === '') {
+        if ($this->host() === '') {
             $this->WriteAttributeString('PairFound', '[]');
             return;
         }
-        $kandidaten = [];
-        $dienste = @ZC_QueryServiceType($dnssd[0], '_airplay._tcp', '');
-        foreach (is_array($dienste) ? $dienste : [] as $d) {
-            $antwort = @ZC_QueryService($dnssd[0], (string)$d['Name'], (string)($d['Type'] ?? '_airplay._tcp'), (string)($d['Domain'] ?? 'local'));
-            $a = is_array($antwort) && isset($antwort[0]) ? $antwort[0] : null;
-            if ($a === null) {
-                continue;
-            }
-            $kandidaten[] = [
-                'txt' => AirPlayGeraete::txt((array)($a['TXTRecords'] ?? [])),
-                'name' => (string)preg_replace('/\._airplay\._tcp.*$/', '', (string)$d['Name']),
-                'adresse' => (string)($a['IPv4'][0] ?? rtrim((string)($a['Host'] ?? ''), '.')),
-            ];
-        }
-        $geraeteId = strtoupper(trim($this->ReadPropertyString('DeviceID')));
+        $kandidaten = $this->netzKandidaten();
+        $geraeteId = $this->geraeteId();
         $haupt = null;
         foreach ($kandidaten as $k) {
             if ($k['adresse'] === $this->host() || ($geraeteId !== '' && strtoupper((string)($k['txt']['deviceid'] ?? '')) === $geraeteId)) {
                 $haupt = $k['txt'];
+                if ($k['adresse'] === $this->host()) {
+                    $this->geraeteIdLernen((string)($k['txt']['deviceid'] ?? ''));   // Grundlage der Adress-Nachführung
+                }
                 break;
             }
         }

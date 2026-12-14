@@ -108,6 +108,7 @@ trait AirPlayGeraetDurchsage
     {
         return $this->mitSperre(function (): bool {
             $info = $this->ablauf()->info();
+            $this->geraeteIdLernen((string)($info['deviceID'] ?? ''));
             $this->ergebnis(AirPlayText::t('✅ Connected to "%s" (%s, software %s).', (string)($info['name'] ?? '?'), (string)($info['model'] ?? '?'), (string)($info['osBuildVersion'] ?? $info['sourceVersion'] ?? '?')));
             return true;
         }, 'Connection failed: %s');

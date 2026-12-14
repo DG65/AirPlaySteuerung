@@ -95,6 +95,13 @@ je Sitzung zuweist; während einer Durchsage schickt der HomePod außerdem Zeita
 einfachsten ist eine Regel, die zwischen der Symcon-IP und den HomePod-IPs allen Verkehr erlaubt. Über VLAN-Grenzen
 im Forum bestätigt (28.11.2026): Verbindung, Gong, Anzeige und Sprachausgabe.
 
+**Neue IP-Adresse vom Router** (ab 0.14.0): HomePods holen sich ihre Adresse per DHCP und bekommen manchmal eine neue,
+etwa nach einem Router-Neustart. Scheitert dann die Verbindung, sucht das Gerät über Symcons DNS-SD-Instanz nach seiner
+Geräte-ID, nutzt die neue Adresse sofort und versucht die Aktion noch einmal. Das Formular zeigt dann „🔀 Das Gerät hat
+eine neue Adresse“, im Meldungsfenster steht ein Hinweis. Die eingetragene Adresse ändert das Modul nicht; trag die neue
+selbst ein. Gesucht wird höchstens alle 5 Minuten. In einem anderen VLAN findet die Suche den HomePod nicht, dort bleibt
+eine feste Adresse (DHCP-Reservierung) im Router der sichere Weg — empfehlenswert ist sie überall.
+
 **Stereopaar** (zwei HomePods, in der Home-App zu einem Paar verbunden): Nur den Haupt-HomePod anlegen, der
 Konfigurator kennzeichnet ihn in der Spalte „Gerätetyp" als „Stereopaar, Haupt-Lautsprecher". Eine Durchsage spielt dann auf
 beiden Lautsprechern gleichzeitig: Das Modul hält laufende Musik an, schickt den Ton mit gemeinsamer Startzeit an beide,

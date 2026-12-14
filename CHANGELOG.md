@@ -1,6 +1,16 @@
 # Changelog
 
-## 0.13.3 (14.12.2026)
+## 0.14.0 (14.12.2026)
+
+- **Neue IP-Adresse? Das Gerät findet seinen HomePod selbst wieder.** Bekommt ein HomePod vom Router eine neue Adresse,
+  fiel die Instanz bisher ohne Hinweis aus (bei mir am 14.12. alle vier HomePods auf einmal). Jetzt sucht das Gerät bei
+  einem gescheiterten Verbindungsaufbau über Symcons DNS-SD-Instanz nach seiner Geräte-ID, nutzt die neue Adresse sofort
+  und versucht die Aktion noch einmal. Das Formular und das Meldungsfenster nennen die neue Adresse; die eingetragene
+  Adresse bleibt unverändert, bis du sie selbst änderst. Gesucht wird höchstens alle 5 Minuten. HomePods in einem anderen
+  VLAN findet die Netzsuche nicht — dort hilft weiter nur eine feste Adresse im Router.
+- Instanzen ohne Geräte-ID vom Konfigurator lernen sie beim Verbindungstest oder bei der Stereopaar-Suche.
+
+## 0.13.3 (14.12.2026, Store-Beta, Stable im Review)
 
 - **Keine Fehlwarnung „Pakete kamen zu spät" mehr unter Windows** (Forum-Thread 145020 #20). Das Modul schickt den Ton
   in Paketen von knapp 8 ms. Windows weckt ein wartendes Programm aber nur etwa alle 15,6 ms; dadurch ging bisher

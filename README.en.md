@@ -94,6 +94,13 @@ announcement the HomePod also sends timing requests via UDP to Symcon. The simpl
 between the Symcon IP and the HomePod IPs. Confirmed across VLAN
 boundaries in the forum (28.11.2026): connection, chime, display and speech output.
 
+**New IP address from the router** (from 0.14.0): HomePods get their address via DHCP and sometimes receive a new one,
+e.g. after a router restart. If the connection then fails, the device searches for its device ID via Symcon's DNS-SD
+instance, uses the new address right away and tries the action once more. The form then shows "🔀 The device has a new
+address", and the message log contains a note. The module does not change the entered address; enter the new one
+yourself. The search runs at most every 5 minutes. In another VLAN the search cannot find the HomePod; there a fixed
+address (DHCP reservation) in the router remains the safe way — it is recommended everywhere.
+
 **Stereo pair** (two HomePods paired in the Home app): create only the main HomePod; the configurator marks it in the
 "Device type" column as "stereo pair, main speaker". An announcement then plays on both speakers at the same time: the module
 pauses running music, sends the sound to both with a common start time, waits 3 seconds and resumes the music at the

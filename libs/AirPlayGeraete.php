@@ -70,6 +70,25 @@ final class AirPlayGeraete
     }
 
     /** TXT-Einträge „schluessel=wert" → Feld (Schlüssel klein). */
+    /**
+     * Adresse eines Geräts anhand seiner Geräte-ID (TXT „deviceid“, Groß-/Kleinschreibung egal) — ab 0.14.0
+     * für die Adress-Nachführung. Ohne Treffer oder ohne Adresse: null.
+     * @param list<array{txt:array, name:string, adresse:string}> $kandidaten
+     */
+    public static function adresseZu(array $kandidaten, string $geraeteId): ?string
+    {
+        $geraeteId = strtoupper(trim($geraeteId));
+        if ($geraeteId === '') {
+            return null;
+        }
+        foreach ($kandidaten as $k) {
+            if (strtoupper(trim((string)($k['txt']['deviceid'] ?? ''))) === $geraeteId && ($k['adresse'] ?? '') !== '') {
+                return (string)$k['adresse'];
+            }
+        }
+        return null;
+    }
+
     public static function txt(array $eintraege): array
     {
         $out = [];

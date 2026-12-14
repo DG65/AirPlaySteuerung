@@ -186,6 +186,12 @@ pruefe('Stereopaar: einzelner HomePod und Mitglied selbst haben keine weiteren L
     AirPlayGeraete::paarMitglieder($schlafen, $alle) === [] && AirPlayGeraete::paarMitglieder($kind, $alle) === []);
 $spontan = AirPlayGeraete::txt(['gid=' . $gid, 'igl=0']);   // spontane Gruppe: gleiche gid, aber keine pgid
 pruefe('Stereopaar: spontane AirPlay-Gruppe ohne pgid zählt nicht', AirPlayGeraete::paarMitglieder($kueche, [['txt' => $spontan, 'name' => 'X', 'adresse' => '1.2.3.4']]) === []);
+$mitId = fn (string $id, string $adresse) => ['txt' => AirPlayGeraete::txt(['deviceid=' . $id]), 'name' => 'X', 'adresse' => $adresse];
+pruefe('Adresse zur Geräte-ID: Treffer unabhängig von Groß/klein, sonst null',
+    AirPlayGeraete::adresseZu([$mitId('aa:bb:cc:00:11:22', '192.168.2.61'), $mitId('11:22:33:44:55:66', '192.168.2.79')], 'AA:BB:CC:00:11:22') === '192.168.2.61'
+    && AirPlayGeraete::adresseZu([$mitId('11:22:33:44:55:66', '192.168.2.79')], 'AA:BB:CC:00:11:22') === null
+    && AirPlayGeraete::adresseZu([$mitId('AA:BB:CC:00:11:22', '')], 'AA:BB:CC:00:11:22') === null
+    && AirPlayGeraete::adresseZu([$mitId('AA:BB:CC:00:11:22', '1.2.3.4')], '') === null);
 pruefe('Stereopaar-Rolle in der Einordnung', AirPlayGeraete::einordnen($kueche)['paar'] === 'haupt' && AirPlayGeraete::einordnen($kind)['paar'] === 'mitglied' && AirPlayGeraete::einordnen($schlafen)['paar'] === '');
 pruefe('Protobuf-Übersicht fürs Debug-Fenster: Text, Zahl, Untermeldung, Binär',
     AirPlayProtobuf::uebersicht(AirPlayProtobuf::decode(AirPlayProtobuf::feld(2, 'string', 'Küche') . AirPlayProtobuf::feld(29, 'varint', 1)

@@ -8,6 +8,7 @@ require_once __DIR__ . '/../libs/AirPlayGeraetWiedergabe.php';
 require_once __DIR__ . '/../libs/AirPlayGeraetZeitplan.php';
 require_once __DIR__ . '/../libs/AirPlayGeraetOberflaeche.php';
 require_once __DIR__ . '/../libs/AirPlayGeraetPaar.php';
+require_once __DIR__ . '/../libs/AirPlayGeraetAdresse.php';
 
 // ===========================================================================
 // AirPlay-Gerät — ein AirPlay-Empfänger (HomePod, Apple TV, Fremdgerät).
@@ -19,6 +20,7 @@ require_once __DIR__ . '/../libs/AirPlayGeraetPaar.php';
 //   AirPlayGeraetZeitplan    geplante Ansagen und Wecker (ein Timer), Lautstärke-Anstieg
 //   AirPlayGeraetOberflaeche Konfigurationsformular und Kachel
 //   AirPlayGeraetPaar        übrige Lautsprecher eines Stereopaars (Adressen, Netzsuche)
+//   AirPlayGeraetAdresse     Adresse nachführen, wenn das Gerät per DHCP eine neue bekommt
 // Jede Aktion am Gerät öffnet eine eigene kurze Sitzung (libs/AirPlayAblauf.php);
 // eine Instanz-Sperre verhindert, dass zwei Sitzungen gleichzeitig laufen.
 // ===========================================================================
@@ -31,6 +33,7 @@ class AirPlayGeraet extends IPSModule
     use AirPlayGeraetZeitplan;
     use AirPlayGeraetOberflaeche;
     use AirPlayGeraetPaar;
+    use AirPlayGeraetAdresse;
 
     private const STATUS_ADRESSE_FEHLT = 201;
     private const STATUS_PHP_FEHLT = 202;
@@ -39,6 +42,8 @@ class AirPlayGeraet extends IPSModule
     private const GUID_DNSSD = '{780B2D48-916C-4D59-AD35-5A429B2355A5}';
     /** Stereopaar: Netzsuche höchstens so oft erneuern (Sekunden) */
     private const PAAR_SUCHABSTAND = 600;
+    /** Adress-Nachführung: höchstens so oft nach der Geräte-ID suchen (Sekunden) */
+    private const ADRESS_SUCHABSTAND = 300;
     /** Raumklima in der Kachel: Eigenschaft → Schlüssel in den Kacheldaten */
     /**
      * Platzhalter fürs Cover-Medium (1×1 Pixel, transparent): Ohne Datei zeigt die Konsole „Datei nicht vorhanden",
@@ -99,6 +104,9 @@ class AirPlayGeraet extends IPSModule
         $this->RegisterAttributeString('Ramp', '');
         $this->RegisterAttributeString('PairFound', '[]');
         $this->RegisterAttributeInteger('PairCheckTs', 0);
+        $this->RegisterAttributeString('HostFound', '');
+        $this->RegisterAttributeInteger('HostCheckTs', 0);
+        $this->RegisterAttributeString('DeviceIdLearned', '');
 
         // Interne Abläufe über RequestAction statt öffentlicher Funktionen (siehe RequestAction)
         $this->RegisterTimer('Update', 0, 'AIRP_Update($_IPS[\'TARGET\']);');
@@ -204,7 +212,7 @@ class AirPlayGeraet extends IPSModule
             return $warten === 0 ? false : $this->fehler(AirPlayText::t('An announcement is already running on this device.'));
         }
         try {
-            return (bool)$arbeit();
+            return (bool)$this->mitNachfuehrung($arbeit);
         } catch (Throwable $e) {
             return $this->fehler(AirPlayText::t($fehlerVorlage, AirPlayText::fehler($e)));
         } finally {
@@ -224,11 +232,6 @@ class AirPlayGeraet extends IPSModule
         } finally {
             IPS_SemaphoreLeave($sperre);
         }
-    }
-
-    private function host(): string
-    {
-        return trim($this->ReadPropertyString('Host'));
     }
 
     private function fernsteuerungAn(): bool

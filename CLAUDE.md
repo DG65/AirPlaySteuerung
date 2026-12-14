@@ -171,6 +171,18 @@
   {Name, Host, Port, TXTRecords, IPv4, IPv6}; Adresse aus IPv4[0], 18 TXT-Einträge inkl. igl/gid/deviceid → Lesart in
   `paarSuchen` stimmt. Suche über 8 Geräte dauert ~4,6 s. Offen: Paar aus HomePod mini / 2. Gen. ungeprüft.
 
+## Adress-Nachführung (0.14.0, 14.12.2026)
+
+- Anlass: am 14.12. hatten alle vier HomePods neue DHCP-Adressen, Instanzen standen still auf 203.
+- Trait `AirPlayGeraetAdresse`: `host()` = Attribut HostFound {eingetragen, aktuell}, solange Property Host = eingetragen;
+  Property Host wird nie geschrieben (Store-Regel). `mitNachfuehrung()` (in `mitSperre` und `Update`): nur bei
+  AirPlayFehler-Vorlage „connection to …“ → `adresseNachfuehren()` (DNS-SD, `AirPlayGeraete::adresseZu`, höchstens alle
+  ADRESS_SUCHABSTAND = 300 s) → ein zweiter Versuch. Geräte-ID: Property DeviceID (Konfigurator) oder Attribut
+  DeviceIdLearned (aus `paarSuchen` und `TestConnection`). `netzKandidaten()` ist jetzt die eine DNS-SD-Abfrage für Paar
+  und Adresse.
+- Live-Abgleich 14.12.2026 per php_eval mit echten Symcon-Daten: DeviceID der Instanzen Küche/Wohnzimmer (vom
+  Konfigurator) = Bonjour-deviceid, Suche fand .61/.79 in 4,5 s. Der volle Ablauf im Modul ist nur im Prüfstand geprüft.
+
 ## Offen / nächste Stufen
 
 - **Ein Kanal-Verteiler für Audio + MRP (Code-Prüfung 22.11.2026, zurückgestellt):** `AirPlayAudioStrom::bedienen` und

@@ -120,6 +120,65 @@ pruefe('Ohne DNS-SD: kein Paar, Hinweis auf Eintragen', privat($g, 'paarAdressen
 $g->setzen('Host', $host);
 $g->WriteAttributeInteger('PairCheckTs', 0);
 
+echo "Adress-Nachführung\n";
+$deviceId = IPS_GetProperty($g->InstanceID, 'DeviceID');
+$g->setzen('Host', '192.168.2.26');
+$g->setzen('DeviceID', '');
+Attrappe::$mdns = ['HomePod Kueche' => ['IPv4' => ['192.168.2.26'], 'TXTRecords' => ['deviceid=66:5b:22:32:f9:ea']]];
+$g->WriteAttributeInteger('PairCheckTs', 0);
+privat($g, 'paarSuchen');
+pruefe('Geräte-ID aus der Netzsuche gelernt (ohne ID vom Konfigurator)', $g->ReadAttributeString('DeviceIdLearned') === '66:5B:22:32:F9:EA');
+Attrappe::$mdns['HomePod Kueche']['IPv4'] = ['192.168.2.61'];   // DHCP hat neu vergeben
+$versuche = [];
+$arbeit = function () use ($g, &$versuche): string {
+    $versuche[] = $h = privat($g, 'host');
+    if ($h !== '192.168.2.61') {
+        throw new AirPlayFehler('connection to %s:%d failed (%s)', $h, 7000, 'Operation timed out');
+    }
+    return 'ok';
+};
+$r = privat($g, 'mitNachfuehrung', $arbeit);
+pruefe('Verbindung scheitert → Gerät per ID gefunden, zweiter Versuch unter neuer Adresse', $r === 'ok' && $versuche === ['192.168.2.26', '192.168.2.61'], implode(' → ', $versuche));
+pruefe('Eingetragene Adresse bleibt unangetastet, Formular und Log nennen die neue',
+    IPS_GetProperty($g->InstanceID, 'Host') === '192.168.2.26' && str_contains(privat($g, 'adresseAnzeige'), 'now 192.168.2.61 (entered: 192.168.2.26)')
+    && str_contains((string)end($g->log), 'found at 192.168.2.61'));
+$versuche = [];
+Attrappe::$mdns['HomePod Kueche']['IPv4'] = ['192.168.2.70'];
+$warf = false;
+try {
+    privat($g, 'mitNachfuehrung', function () use ($g, &$versuche): string {
+        $versuche[] = privat($g, 'host');
+        throw new AirPlayFehler('connection to %s:%d failed (%s)', '-', 7000, 'x');
+    });
+} catch (AirPlayFehler) {
+    $warf = true;
+}
+pruefe('Netzsuche höchstens alle 5 Minuten (Gerät aus: kein Dauersuchen)', $warf && $versuche === ['192.168.2.61']);
+$warf = false;
+try {
+    privat($g, 'mitNachfuehrung', fn () => throw new AirPlayFehler('no answer to SETUP %s', 'rtsp://x'));
+} catch (AirPlayFehler) {
+    $warf = true;
+}
+pruefe('Andere Fehler lösen keine Suche aus', $warf);
+$g->setzen('Host', '192.168.2.70');
+pruefe('Trägt der Nutzer eine Adresse ein, gilt wieder seine', privat($g, 'host') === '192.168.2.70' && privat($g, 'adresseAnzeige') === '');
+$g->WriteAttributeInteger('HostCheckTs', 0);
+Attrappe::$mdns = null;
+$warf = false;
+try {
+    privat($g, 'mitNachfuehrung', fn () => throw new AirPlayFehler('connection to %s:%d failed (%s)', '-', 7000, 'x'));
+} catch (AirPlayFehler) {
+    $warf = true;
+}
+pruefe('Ohne DNS-SD bleibt der Fehler, wie er war', $warf);
+$g->setzen('Host', $host);
+$g->setzen('DeviceID', $deviceId);
+$g->WriteAttributeString('HostFound', '');
+$g->WriteAttributeString('DeviceIdLearned', '');
+$g->WriteAttributeInteger('HostCheckTs', 0);
+$g->WriteAttributeInteger('PairCheckTs', 0);
+
 $regel = fn (bool $aktiv) => [$g->setzen('NightLimit', $aktiv), $g->setzen('NightFrom', 0), $g->setzen('NightTo', 23), $g->setzen('NightVolume', 15)];
 $regel(false);
 pruefe('Lautstärke: Instanz 30 %, Wunsch 50 %', privat($g, 'durchsageLautstaerke', -1) === 30.0 && privat($g, 'durchsageLautstaerke', 50) === 50.0);
