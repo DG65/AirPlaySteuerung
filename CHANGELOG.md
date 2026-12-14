@@ -1,6 +1,15 @@
 # Changelog
 
-## 0.13.2 (02.12.2026, Store-Beta, Stable im Review)
+## 0.13.3 (14.12.2026)
+
+- **Keine Fehlwarnung „Pakete kamen zu spät" mehr unter Windows** (Forum-Thread 145020 #20). Das Modul schickt den Ton
+  in Paketen von knapp 8 ms. Windows weckt ein wartendes Programm aber nur etwa alle 15,6 ms; dadurch ging bisher
+  ungefähr jedes zweite Paket ein paar Millisekunden zu spät raus und jede Durchsage meldete mögliche Aussetzer, obwohl
+  der HomePod 1,5 Sekunden puffert und nichts zu hören war. Jetzt darf ein Paket bis zu 50 ms früher gehen, und als
+  verspätet zählt nur noch, was mehr als eine halbe Sekunde hinterherhinkt. Ein wirklich ausgelastetes System wird
+  weiter gemeldet.
+
+## 0.13.2 (02.12.2026, Store-Beta und Stable)
 
 - ElevenLabs: Sperrt ElevenLabs den kostenlosen Tarif wegen „ungewöhnlicher Aktivität" (HTTP 401, Forum-Thread 145020 #15),
   sagt die Meldung das jetzt klar: Der Schlüssel ist in Ordnung, helfen nur ein bezahlter Tarif oder eine andere

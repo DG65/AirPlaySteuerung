@@ -57,6 +57,11 @@
   shk = HKDF(Events-Salt, Events-Write)[0:32]. Pakete: RTP-Kopf (12 Byte) + ChaCha20(PCM Big Endian,
   AAD = Kopf[4:12]) + 8 Byte Nonce.
 - Live: 4,5-s-TTS an einen HomePod (1. Gen.), 747 Pakete in 5,96 s, 0 verspätet, sauber hörbar.
+- Sendetakt (0.13.3, `libs/AirPlayTakt.php`): Pakete dürfen VORLAUF = 50 ms früher gehen, verspätet = mehr als TOLERANZ
+  = 0,5 s hinter der Sollzeit. Grund: Windows-Timer 15,6 ms > Paketabstand 8 ms, bis 0.13.2 meldete dort jede Durchsage
+  ~50 % verspätete Pakete (Forum #20: 202; Simulation im Prüfstand ergibt genau 202). Sync-Pakete rechnen aus
+  startMikro + gesendeten Frames, nicht aus der Uhr — Vorlauf verschiebt die Wiedergabezeit nicht.
+  Live 14.12.2026 HomePod Küche (1. Gen., jetzt .61): Gong 339 Pakete in 2,71 s, 0 verspätet, Dietmar: „sauber“.
 - Live-Tests über `.tools/test-airplay.php --live <IP>`.
 
 ## MRP im AirPlay-Tunnel (20.11.2026, HomePod 1. Gen.)
@@ -162,7 +167,9 @@
   am 29.11. vom Mac aus über `AirPlayAblauf::durchsage` bestätigt: pausiert, beide gespielt, fortgesetzt, Lautstärke zurück.
 - Trait `AirPlayGeraetPaar`: Property PairMembers (Hand, hat Vorrang), Attribute PairFound/PairCheckTs, Suche über
   DNS-SD-GUID `{780B2D48-…}` höchstens alle PAAR_SUCHABSTAND = 600 s. Prüfstand: `test-airplay.php --paar <haupt> <mitglied> [%]`.
-- Offen: Lauf aus der Symcon-Instanz (Netzsuche über DNS-SD), Paar aus HomePod mini / 2. Gen. ungeprüft.
+- Symcon-DNS-SD live gelesen (02.12.2026, #10244): ZC_QueryServiceType → {Name, Type, Domain}; ZC_QueryService[0] →
+  {Name, Host, Port, TXTRecords, IPv4, IPv6}; Adresse aus IPv4[0], 18 TXT-Einträge inkl. igl/gid/deviceid → Lesart in
+  `paarSuchen` stimmt. Suche über 8 Geräte dauert ~4,6 s. Offen: Paar aus HomePod mini / 2. Gen. ungeprüft.
 
 ## Offen / nächste Stufen
 

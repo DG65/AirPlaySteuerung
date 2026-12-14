@@ -394,6 +394,39 @@ pruefe('HTTP-Fehler: 401 Azure mit Region, 401 sonst, 429, Text aus JSON',
     && AirPlayStimmen::httpFehler('Google', 400, '{"error":{"message":"API key not valid."}}')->getMessage() === 'Google answers HTTP 400: API key not valid.');
 pruefe('WAV-Erkennung', AirPlayStimmen::istWav(AirPlayPiper::wavKopf(24000, 2, 1, str_repeat("\0", 100))) && !AirPlayStimmen::istWav('{"detail":"x"}'));
 
+echo "Sendetakt\n";
+// Simulierte Uhr: Schlafen endet erst am nächsten Tick (Windows-Standard 15,625 ms, Linux ~0,1 ms);
+// $stau = einmaliger Stillstand (Sekunden) bei Paket 100, wie ein ausgelastetes System.
+$simuliere = function (float $tick, float $stau = 0.0): array {
+    $intervall = AirPlayAudioStrom::FRAMES_JE_PAKET / AirPlayAudioStrom::ABTASTRATE;
+    $takt = new AirPlayTakt($intervall);
+    $schlafen = fn (float $jetzt, float $ziel): float => $ziel <= $jetzt ? $jetzt : ceil($ziel / $tick) * $tick;
+    $jetzt = 0.0;
+    $neu = 0;
+    $maxVorlauf = 0.0;
+    for ($i = 0; $i < 413; $i++) {
+        $jetzt = $schlafen($jetzt, $takt->soll($i) - AirPlayTakt::VORLAUF);
+        $jetzt += $i === 100 ? $stau : 0.0002;
+        $maxVorlauf = max($maxVorlauf, $takt->soll($i) - $jetzt);
+        $neu += $takt->verspaetet($i, $jetzt) ? 1 : 0;
+    }
+    $jetzt = 0.0; // bis 0.13.2: nach dem Senden bis zum nächsten Paket schlafen, jedes überzogene zählt
+    $alt = 0;
+    for ($i = 0; $i < 413; $i++) {
+        $jetzt += 0.0002;
+        $faellig = ($i + 1) * $intervall;
+        $faellig <= $jetzt ? $alt++ : $jetzt = $schlafen($jetzt, $faellig);
+    }
+    return ['neu' => $neu, 'alt' => $alt, 'vorlauf' => $maxVorlauf];
+};
+$win = $simuliere(0.015625);
+$linux = $simuliere(0.0001);
+$stau = $simuliere(0.015625, 0.8);
+pruefe('Windows-Takt: bisher ~jedes zweite Paket verspätet, jetzt keins', $win['alt'] > 150 && $win['neu'] === 0, sprintf('bisher %d, jetzt %d', $win['alt'], $win['neu']));
+pruefe('Feiner Takt: keins verspätet', $linux['neu'] === 0 && $linux['alt'] === 0);
+pruefe('Vorlauf bleibt klein gegenüber 1,5 s Puffer', $win['vorlauf'] <= AirPlayTakt::VORLAUF + 0.001, sprintf('%.1f ms', $win['vorlauf'] * 1000));
+pruefe('Echter Stau von 0,8 s wird weiter gemeldet', $stau['neu'] > 10, sprintf('%d Pakete', $stau['neu']));
+
 echo "Lautstärke, Protokoll, Gruppen\n";
 $nacht = ['aktiv' => true, 'max' => 15, 'von' => 22, 'bis' => 7];
 $um = fn (int $h) => mktime($h, 0, 0, 11, 21, 2026);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/AirPlayEreigniskanal.php';
 require_once __DIR__ . '/AirPlayAbsender.php';
+require_once __DIR__ . '/AirPlayTakt.php';
 
 // ===========================================================================
 // Echtzeit-Audiostrom über AirPlay 2 (nach erfolgter Kopplung):
@@ -165,17 +166,22 @@ final class AirPlayAudioStrom
         $pakete = $pcm === '' ? [] : str_split($pcm, $paketBytes);
         $gesamt = count($pakete) + (int)ceil(self::LATENZ / self::FRAMES_JE_PAKET);
         $stille = str_repeat("\0", $paketBytes);
+        $takt = new AirPlayTakt(self::FRAMES_JE_PAKET / self::ABTASTRATE);
         $t0 = hrtime(true);
         $naechsteSync = self::SYNC_ABSTAND;
         $naechstesFeedback = self::FEEDBACK_ABSTAND;
         $verspaetet = 0;
         for ($i = 0; $i < $gesamt; $i++) {
+            self::wartenBis($aktiv, $takt->soll($i) - AirPlayTakt::VORLAUF, $t0, $ausgefallen, $log);
             $frames = str_pad($pakete[$i] ?? $stille, $paketBytes, "\0");
             foreach ($aktiv as $s) {
                 $s->paketSenden($frames, $i === 0);
             }
 
             $vergangen = (hrtime(true) - $t0) / 1e9;
+            if ($takt->verspaetet($i, $vergangen)) {
+                $verspaetet++;
+            }
             $sync = $vergangen >= $naechsteSync;
             $feedback = $vergangen >= $naechstesFeedback;
             foreach ($aktiv as $n => $s) {
@@ -194,20 +200,12 @@ final class AirPlayAudioStrom
             if ($feedback) {
                 $naechstesFeedback += self::FEEDBACK_ABSTAND;
             }
-            $faellig = ($i + 1) * self::FRAMES_JE_PAKET / self::ABTASTRATE;
-            if ($faellig <= $vergangen) {
-                $verspaetet++;
-            } else {
-                self::alleBedienen($aktiv, $faellig - $vergangen, $ausgefallen, $log);
-                $rest = $faellig - (hrtime(true) - $t0) / 1e9;
-                if ($rest > 0) {
-                    usleep((int)($rest * 1e6));
-                }
-            }
             foreach ($aktiv as $n => $s) {
                 self::schonend($aktiv, $n, $ausgefallen, $log, fn () => $s->rtsp->antwortenVerwerfen());
             }
         }
+        // Wie bisher erst nach der Spielzeit des letzten Pakets zurückkehren (TEARDOWN danach).
+        self::wartenBis($aktiv, $takt->soll($gesamt), $t0, $ausgefallen, $log);
         $dauer = (hrtime(true) - $t0) / 1e9;
         $log(sprintf('%d Pakete in %.2f s an %d Empfänger gesendet, %d verspätet', $gesamt, $dauer, count($aktiv), $verspaetet));
         return ['pakete' => $gesamt, 'dauer' => $dauer, 'verspaetet' => $verspaetet, 'ausgefallen' => $ausgefallen];
@@ -233,6 +231,23 @@ final class AirPlayAudioStrom
     }
 
     /** Wartet höchstens $sekunden und bedient dabei die Kanäle aller Ströme (ein gemeinsames select). */
+    /**
+     * Bis $ziel Sekunden nach $t0 warten und dabei Zeitabfragen/Antworten bedienen. Kommt nichts, schläft der Rest.
+     * @param array<int, AirPlayAudioStrom> $aktiv
+     */
+    private static function wartenBis(array &$aktiv, float $ziel, int $t0, array &$ausgefallen, callable $log): void
+    {
+        $warten = $ziel - (hrtime(true) - $t0) / 1e9;
+        if ($warten <= 0) {
+            return;
+        }
+        self::alleBedienen($aktiv, $warten, $ausgefallen, $log);
+        $rest = $ziel - (hrtime(true) - $t0) / 1e9;
+        if ($rest > 0) {
+            usleep((int)($rest * 1e6));
+        }
+    }
+
     private static function alleBedienen(array &$aktiv, float $sekunden, array &$ausgefallen, callable $log): void
     {
         $lesen = [];
