@@ -183,6 +183,13 @@
 - Live-Abgleich 14.12.2026 per php_eval mit echten Symcon-Daten: DeviceID der Instanzen Küche/Wohnzimmer (vom
   Konfigurator) = Bonjour-deviceid, Suche fand .61/.79 in 4,5 s. Der volle Ablauf im Modul ist nur im Prüfstand geprüft.
 
+## Durchsage-Ergebnis mit Gründen (0.14.1, 15.12.2026)
+
+- `AirPlayAblauf::durchsage` liefert zusätzlich `zustandFehler` (MRP-Zustand vorher nicht lesbar → kein Pausieren,
+  Fortsetzen, Lautstärke zurück). `durchsageErgebnis()` (statisch, im Prüfstand) baut Ergebniszeile + Protokoll-Info;
+  Protokoll: „40 % · ⚠️ Lautsprecher … nicht erreicht, Wiedergabezustand nicht lesbar“. Anlass Forum #22 (Jochen,
+  Paar in VLAN .10, Symcon .20): Mitglied 192.168.10.67 „keine Antwort auf SETUP“, kein Fortsetzen ohne erkennbaren Grund.
+
 ## Offen / nächste Stufen
 
 - **Ein Kanal-Verteiler für Audio + MRP (Code-Prüfung 22.11.2026, zurückgestellt):** `AirPlayAudioStrom::bedienen` und

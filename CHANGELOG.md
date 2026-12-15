@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.14.0 (14.12.2026)
+## 0.14.1 (15.12.2026)
+
+- **Durchsage-Ergebnis nennt, warum Musik nicht angehalten oder fortgesetzt wurde** (Forum-Thread 145020 #22). Konnte
+  das Gerät den Wiedergabezustand vor der Durchsage nicht lesen, hat es Pausieren, Fortsetzen und das Zurückstellen der
+  Lautstärke übersprungen, und der Grund stand bisher nur im Debug-Fenster. Jetzt steht er in der Ergebniszeile. Das
+  Durchsage-Protokoll zeigt neben der Lautstärke kurz, was nicht geklappt hat (Lautsprecher nicht erreicht, Zustand
+  nicht lesbar, Zurückstellen fehlgeschlagen).
+
+## 0.14.0 (14.12.2026, Store-Beta, Stable im Review)
 
 - **Neue IP-Adresse? Das Gerät findet seinen HomePod selbst wieder.** Bekommt ein HomePod vom Router eine neue Adresse,
   fiel die Instanz bisher ohne Hinweis aus (bei mir am 14.12. alle vier HomePods auf einmal). Jetzt sucht das Gerät bei

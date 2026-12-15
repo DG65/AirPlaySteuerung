@@ -181,6 +181,14 @@ $g->WriteAttributeInteger('PairCheckTs', 0);
 
 $regel = fn (bool $aktiv) => [$g->setzen('NightLimit', $aktiv), $g->setzen('NightFrom', 0), $g->setzen('NightTo', 23), $g->setzen('NightVolume', 15)];
 $regel(false);
+$basisR = ['verspaetet' => 0, 'fortgesetzt' => false, 'lautstaerkeZurueck' => false, 'wiederherstellenFehler' => '', 'lautsprecher' => 1, 'nichtErreicht' => [], 'zustandFehler' => ''];
+[$m, $p] = privat($g, 'durchsageErgebnis', ['fortgesetzt' => true] + $basisR, 30.0, '2,0');
+pruefe('Ergebnis ohne Störung: fortgesetzt, Protokoll nur Lautstärke', str_contains($m, 'Playback resumed.') && !str_contains($m, '⚠️') && $p === '30 %', $m . ' | ' . $p);
+[$m, $p] = privat($g, 'durchsageErgebnis', ['zustandFehler' => 'no answer on the remote-control channel', 'lautsprecher' => 1, 'nichtErreicht' => ['192.168.10.67' => 'no answer to SETUP x']] + $basisR, 40.0, '3,3');
+pruefe('Forum #22: Grund für übersprungenes Pausieren/Fortsetzen steht in Ergebnis und Protokoll',
+    str_contains($m, 'Playback state could not be read') && str_contains($m, 'no answer on the remote-control channel')
+    && $p === '40 % · ⚠️ speaker 192.168.10.67 not reached, playback state not readable', $p);
+
 pruefe('Lautstärke: Instanz 30 %, Wunsch 50 %', privat($g, 'durchsageLautstaerke', -1) === 30.0 && privat($g, 'durchsageLautstaerke', 50) === 50.0);
 $regel(true);
 pruefe('Nachtgrenze ganztags 15 %: 50 → 15, 10 bleibt 10', privat($g, 'durchsageLautstaerke', 50) === 15.0 && privat($g, 'durchsageLautstaerke', 10) === 10.0);

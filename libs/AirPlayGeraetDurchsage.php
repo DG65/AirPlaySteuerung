@@ -280,33 +280,55 @@ trait AirPlayGeraetDurchsage
     {
         $wert = $this->durchsageLautstaerke($lautstaerke);
         $fortsetzen = $this->fernsteuerungAn() && $this->ReadPropertyBoolean('ResumeAfterAnnouncement');
-        $ok = $this->mitSperre(function () use ($pcm, $wert, $fortsetzen): bool {
+        $protokoll = '';
+        $ok = $this->mitSperre(function () use ($pcm, $wert, $fortsetzen, &$protokoll): bool {
             $r = $this->ablauf()->durchsage($pcm, $wert, $fortsetzen, $this->paarAdressen());
             $sekunden = number_format(strlen($pcm) / 4 / AirPlayAudioStrom::ABTASTRATE, 1, ',', '');
-            $meldung = $wert === null
-                ? AirPlayText::t('✅ Announcement played (%s s, volume unchanged).', $sekunden)
-                : AirPlayText::t('✅ Announcement played (%s s, volume %s %%).', $sekunden, (int)$wert);
-            if ($r['lautsprecher'] > 1) {
-                $meldung .= ' ' . AirPlayText::t('Played on %s speakers (stereo pair).', $r['lautsprecher']);
-            }
-            foreach ($r['nichtErreicht'] as $adresse => $grund) {
-                $meldung .= ' ' . AirPlayText::t('⚠️ Speaker %s of the stereo pair not reached: %s', $adresse, $grund);
-            }
-            if ($r['fortgesetzt']) {
-                $meldung .= ' ' . AirPlayText::t('Playback resumed.');
-            }
-            if ($r['wiederherstellenFehler'] !== '') {
-                $meldung .= ' ' . AirPlayText::t('⚠️ Volume or playback could not be restored: %s', $r['wiederherstellenFehler']);
-            }
-            if ($r['verspaetet'] > 10) {
-                $meldung .= ' ' . AirPlayText::t('⚠️ %s packets were late — the system was busy, there may have been dropouts.', $r['verspaetet']);
-            }
+            [$meldung, $protokoll] = self::durchsageErgebnis($r, $wert, $sekunden);
             $this->ergebnis($meldung);
             return true;
         }, 'Announcement failed: %s');
-        $this->protokollieren($quelle, $text, $ok, $ok && $wert !== null ? ((int)$wert) . ' %' : ($ok ? '' : $this->letzterFehler()));
+        $info = $ok ? $protokoll : $this->letzterFehler();
+        $this->protokollieren($quelle, $text, $ok, $info);
         $this->kachelAktualisieren();
         return $ok;
+    }
+
+    /**
+     * Ergebniszeile und Protokoll-Zusatz einer gespielten Durchsage. Warnungen stehen in beiden (ab 0.14.1,
+     * Forum #22: bisher stand der Grund für übersprungenes Pausieren/Fortsetzen nur im Debug-Fenster).
+     * @return array{0:string, 1:string} [Ergebniszeile, Protokoll-Info]
+     */
+    private static function durchsageErgebnis(array $r, ?float $wert, string $sekunden): array
+    {
+        $meldung = $wert === null
+            ? AirPlayText::t('✅ Announcement played (%s s, volume unchanged).', $sekunden)
+            : AirPlayText::t('✅ Announcement played (%s s, volume %s %%).', $sekunden, (int)$wert);
+        $warnungen = [];
+        if ($r['lautsprecher'] > 1) {
+            $meldung .= ' ' . AirPlayText::t('Played on %s speakers (stereo pair).', $r['lautsprecher']);
+        }
+        foreach ($r['nichtErreicht'] as $adresse => $grund) {
+            $meldung .= ' ' . AirPlayText::t('⚠️ Speaker %s of the stereo pair not reached: %s', $adresse, $grund);
+            $warnungen[] = AirPlayText::t('speaker %s not reached', $adresse);
+        }
+        if (($r['zustandFehler'] ?? '') !== '') {
+            // Ohne gelesenen Zustand weiß das Modul nicht, ob Musik lief: kein Pausieren, kein Fortsetzen
+            $meldung .= ' ' . AirPlayText::t('⚠️ Playback state could not be read before the announcement, so music was neither paused nor resumed and the volume was not restored: %s', $r['zustandFehler']);
+            $warnungen[] = AirPlayText::t('playback state not readable');
+        }
+        if ($r['fortgesetzt']) {
+            $meldung .= ' ' . AirPlayText::t('Playback resumed.');
+        }
+        if ($r['wiederherstellenFehler'] !== '') {
+            $meldung .= ' ' . AirPlayText::t('⚠️ Volume or playback could not be restored: %s', $r['wiederherstellenFehler']);
+            $warnungen[] = AirPlayText::t('restoring failed');
+        }
+        if ($r['verspaetet'] > 10) {
+            $meldung .= ' ' . AirPlayText::t('⚠️ %s packets were late — the system was busy, there may have been dropouts.', $r['verspaetet']);
+        }
+        $info = array_merge($wert !== null ? [((int)$wert) . ' %'] : [], $warnungen === [] ? [] : ['⚠️ ' . implode(', ', $warnungen)]);
+        return [$meldung, implode(' · ', $info)];
     }
 
     // ------------------------------------------------------------------ Anwesenheit

@@ -100,12 +100,13 @@ final class AirPlayAblauf
      * @param float|null $lautstaerke 0–100 %, null = Lautstärke des Geräts nicht ändern
      * @param list<string> $weitere
      * Scheitert das Wiederherstellen, gilt die Durchsage trotzdem als gespielt (Grund in wiederherstellenFehler).
-     * @return array{verspaetet:int, fortgesetzt:bool, lautstaerkeZurueck:bool, wiederherstellenFehler:string, lautsprecher:int, nichtErreicht:array<string,string>}
+     * @return array{verspaetet:int, fortgesetzt:bool, lautstaerkeZurueck:bool, wiederherstellenFehler:string, lautsprecher:int, nichtErreicht:array<string,string>, zustandFehler:string}
      */
     public function durchsage(string $pcm, ?float $lautstaerke, bool $fortsetzen, array $weitere = []): array
     {
         $weitere = array_values(array_unique(array_filter($weitere, fn (string $h): bool => $h !== '' && $h !== $this->host)));
         $vorher = null;
+        $zustandFehler = '';
         if ($fortsetzen || $weitere !== []) {
             try {
                 $vorher = $this->mitFernsteuerung(function (AirPlayFernsteuerung $f) use ($weitere): array {
@@ -118,6 +119,7 @@ final class AirPlayAblauf
                     return $w;
                 });
             } catch (Throwable $e) {
+                $zustandFehler = AirPlayText::fehler($e);   // ab 0.14.1 auch im Ergebnis (Forum #22), nicht nur im Debug
                 ($this->log)('Zustand vor der Durchsage nicht lesbar: ' . $e->getMessage());
             }
             if (!$fortsetzen && $vorher !== null) {
@@ -201,6 +203,7 @@ final class AirPlayAblauf
         return [
             'verspaetet' => $ergebnis['verspaetet'], 'fortgesetzt' => $fortgesetzt, 'lautstaerkeZurueck' => $lautZurueck,
             'wiederherstellenFehler' => $fehler, 'lautsprecher' => $lautsprecher, 'nichtErreicht' => $nichtErreicht,
+            'zustandFehler' => $zustandFehler,
         ];
     }
 
