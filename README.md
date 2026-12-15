@@ -111,6 +111,11 @@ IP-Adresse im Gerät unter „Weitere Lautsprecher eines Stereopaars" eintragen.
 Modul gefunden hat. Ist der zweite Lautsprecher nicht erreichbar, spielt die Durchsage auf dem Haupt-HomePod und das
 Durchsage-Protokoll nennt den fehlenden. Geprüft am Paar aus zwei HomePods (1. Generation), 29.11.2026.
 
+Ab 0.15.0 ist egal, welcher der beiden Lautsprecher angelegt ist: Im Paar wechselt, wer die Wiedergabe führt (zum Beispiel
+nach einem Siri-Befehl am anderen HomePod). Das Modul erkennt das (Netzsuche, höchstens einmal pro Minute) und schickt
+Anhalten, Fortsetzen und Lautstärke an den Lautsprecher, der gerade führt. Bei von Hand eingetragenen Lautsprechern fragt es
+vor der Durchsage beide. Geprüft am 15.12.2026 mit HomePod-Software 27.3, auch mit Radio über Siri.
+
 ## Verwendung in Skripten
 
 ```php

@@ -110,6 +110,11 @@ pair". "🔍 Search for stereo pair" shows what the module found. If the second 
 announcement plays on the main HomePod and the announcement log names the missing one. Tested with a pair of two
 HomePods (1st generation), 29.11.2026.
 
+From 0.15.0 it does not matter which of the two speakers is created: in a pair, the speaker leading playback changes (for
+example after a Siri command on the other HomePod). The module detects this (network search, at most once a minute) and
+sends pause, resume and volume to the speaker that currently leads. With speakers entered by hand it asks both before the
+announcement. Tested on 15.12.2026 with HomePod software 27.3, also with radio via Siri.
+
 ## Scripting
 
 ```php

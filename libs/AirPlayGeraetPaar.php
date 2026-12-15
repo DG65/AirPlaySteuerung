@@ -14,6 +14,11 @@ require_once __DIR__ . '/AirPlayGeraete.php';
 // Instanz, Regel in AirPlayGeraete::paarMitglieder(). Das Suchergebnis steht
 // im Attribut PairFound und wird höchstens alle PAAR_SUCHABSTAND Sekunden
 // erneuert, damit eine Durchsage nicht auf die Suche wartet.
+// Ab 0.15.0 rollenunabhängig (AirPlayGeraete::paarGruppe): Im Paar wechselt,
+// wer führt. PairFound = {selbst, andere} mit Rolle; die Rollen frischt eine
+// gezielte Abfrage nur der Paar-Namen höchstens alle PAAR_ROLLEN_ABSTAND
+// Sekunden auf (~1 s). Zustand, Befehle und Lautstärke gehen an den
+// führenden Lautsprecher (steuerHost).
 // ===========================================================================
 
 trait AirPlayGeraetPaar
@@ -39,7 +44,7 @@ trait AirPlayGeraetPaar
         $gefunden = $this->paarGefunden();
         if ($gefunden !== []) {
             return AirPlayText::t('🔊 Stereo pair found — announcements also go to: %s.', implode(', ', array_map(
-                fn (array $m): string => $m['name'] . ' (' . $m['adresse'] . ')',
+                fn (array $m): string => $m['name'] . ' (' . $m['adresse'] . ($m['haupt'] ? ', ' . AirPlayText::t('leads playback') : '') . ')',
                 $gefunden
             )));
         }
@@ -60,10 +65,37 @@ trait AirPlayGeraetPaar
         if ($hand !== []) {
             return $hand;
         }
-        if (time() - $this->ReadAttributeInteger('PairCheckTs') >= self::PAAR_SUCHABSTAND) {
-            $this->paarSuchen();
-        }
+        $this->paarAktuellHalten();
         return array_column($this->paarGefunden(), 'adresse');
+    }
+
+    /**
+     * Netzsuche nach PAAR_SUCHABSTAND erneuern; bei bekanntem Paar die Rollen nach PAAR_ROLLEN_ABSTAND.
+     * $nurRollen: im regelmäßigen Abgleich keine volle Suche über alle Geräte (~4,5 s), nur die Paar-Rollen.
+     */
+    private function paarAktuellHalten(bool $nurRollen = false): void
+    {
+        if (!$nurRollen && time() - $this->ReadAttributeInteger('PairCheckTs') >= self::PAAR_SUCHABSTAND) {
+            $this->paarSuchen();
+        } elseif ($this->paarGefunden() !== [] && time() - $this->ReadAttributeInteger('PairRoleTs') >= self::PAAR_ROLLEN_ABSTAND) {
+            $this->paarRollenAuffrischen();
+        }
+    }
+
+    /**
+     * Gerät für Zustand, Befehle und Lautstärke: der gerade führende Lautsprecher des Paars, sonst dieses Gerät.
+     * Bei von Hand eingetragenen Lautsprechern ist die Rolle unbekannt; dann sucht AirPlayAblauf::durchsage selbst.
+     */
+    private function steuerHost(): string
+    {
+        if ($this->paarHandAdressen() === []) {
+            foreach ($this->paarGefunden() as $m) {
+                if ($m['haupt']) {
+                    return $m['adresse'];
+                }
+            }
+        }
+        return $this->host();
     }
 
     /** @return list<string> */
@@ -73,11 +105,28 @@ trait AirPlayGeraetPaar
         return array_values(array_unique(array_filter($teile, fn (string $a): bool => $a !== '' && $a !== $this->host())));
     }
 
-    /** @return list<array{name:string, adresse:string}> */
+    /**
+     * Übrige Lautsprecher des Paars. PairFound bis 0.14.x: Liste ohne Rolle; ab 0.15.0: {selbst, andere}.
+     * @return list<array{name:string, adresse:string, haupt:bool}>
+     */
     private function paarGefunden(): array
     {
-        $liste = json_decode($this->ReadAttributeString('PairFound'), true);
-        return is_array($liste) ? array_values(array_filter($liste, fn ($m): bool => is_array($m) && isset($m['adresse'], $m['name']))) : [];
+        $daten = json_decode($this->ReadAttributeString('PairFound'), true);
+        $liste = is_array($daten) ? ($daten['andere'] ?? (array_is_list($daten) ? $daten : [])) : [];
+        $out = [];
+        foreach ($liste as $m) {
+            if (is_array($m) && isset($m['adresse'], $m['name'])) {
+                $out[] = ['name' => (string)$m['name'], 'adresse' => (string)$m['adresse'], 'haupt' => (bool)($m['haupt'] ?? false)];
+            }
+        }
+        return $out;
+    }
+
+    /** Eigener Name in der Netzsuche (für die gezielte Rollen-Abfrage), leer wenn unbekannt. */
+    private function paarEigenerName(): string
+    {
+        $daten = json_decode($this->ReadAttributeString('PairFound'), true);
+        return is_array($daten) ? (string)($daten['selbst']['name'] ?? '') : '';
     }
 
     /** Netzsuche nach den übrigen Lautsprechern; Ergebnis ins Attribut PairFound. Ohne DNS-SD: leer. */
@@ -88,20 +137,35 @@ trait AirPlayGeraetPaar
             $this->WriteAttributeString('PairFound', '[]');
             return;
         }
-        $kandidaten = $this->netzKandidaten();
-        $geraeteId = $this->geraeteId();
-        $haupt = null;
+        $this->paarAuswerten($this->netzKandidaten(), true);
+    }
+
+    /** Nur die Paar-Lautsprecher gezielt abfragen und die Rollen erneuern (~1 s statt ~4,5 s für alle Geräte). */
+    private function paarRollenAuffrischen(): void
+    {
+        $this->WriteAttributeInteger('PairRoleTs', time());
+        $namen = array_filter(array_merge([$this->paarEigenerName()], array_column($this->paarGefunden(), 'name')));
+        $kandidaten = $this->netzKandidaten(array_values($namen));
+        if (count($kandidaten) === count($namen) && $namen !== []) {
+            $this->paarAuswerten($kandidaten, false);
+        }
+    }
+
+    /** Paar aus den Kandidaten bestimmen und speichern. $alle = volle Netzsuche (dann auch „kein Paar“ speichern). */
+    private function paarAuswerten(array $kandidaten, bool $alle): void
+    {
+        $this->WriteAttributeInteger('PairRoleTs', time());
         foreach ($kandidaten as $k) {
-            if ($k['adresse'] === $this->host() || ($geraeteId !== '' && strtoupper((string)($k['txt']['deviceid'] ?? '')) === $geraeteId)) {
-                $haupt = $k['txt'];
-                if ($k['adresse'] === $this->host()) {
-                    $this->geraeteIdLernen((string)($k['txt']['deviceid'] ?? ''));   // Grundlage der Adress-Nachführung
-                }
-                break;
+            if ($k['adresse'] === $this->host()) {
+                $this->geraeteIdLernen((string)($k['txt']['deviceid'] ?? ''));   // Grundlage der Adress-Nachführung
             }
         }
-        $mitglieder = $haupt === null ? [] : AirPlayGeraete::paarMitglieder($haupt, $kandidaten);
-        $this->WriteAttributeString('PairFound', (string)json_encode($mitglieder));
-        $this->SendDebug('Stereopaar', $mitglieder === [] ? 'kein Paar gefunden' : (string)json_encode($mitglieder, JSON_UNESCAPED_UNICODE), 0);
+        $gruppe = AirPlayGeraete::paarGruppe($kandidaten, $this->host(), $this->geraeteId());
+        if (!$alle && $gruppe['andere'] === []) {
+            return;   // gezielte Abfrage unvollständig: altes Ergebnis behalten, nächste volle Suche entscheidet
+        }
+        $daten = $gruppe['andere'] === [] ? [] : ['selbst' => $gruppe['selbst'], 'andere' => $gruppe['andere']];
+        $this->WriteAttributeString('PairFound', (string)json_encode($daten));
+        $this->SendDebug('Stereopaar', $daten === [] ? 'kein Paar gefunden' : (string)json_encode($daten, JSON_UNESCAPED_UNICODE), 0);
     }
 }

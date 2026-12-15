@@ -105,14 +105,17 @@ trait AirPlayGeraetAdresse
      * Alle AirPlay-Geräte aus Symcons DNS-SD-Instanz; ohne DNS-SD leer.
      * @return list<array{txt:array<string,string>, name:string, adresse:string}>
      */
-    private function netzKandidaten(): array
+    private function netzKandidaten(?array $namen = null): array
     {
         $dnssd = IPS_GetInstanceListByModuleID(self::GUID_DNSSD);
         if ($dnssd === []) {
             return [];
         }
         $kandidaten = [];
-        $dienste = @ZC_QueryServiceType($dnssd[0], '_airplay._tcp', '');
+        // $namen: nur diese Geräte gezielt abfragen (Paar-Rollen, ab 0.15.0), sonst alle AirPlay-Dienste
+        $dienste = $namen !== null
+            ? array_map(fn (string $n): array => ['Name' => $n, 'Type' => '_airplay._tcp', 'Domain' => 'local'], $namen)
+            : @ZC_QueryServiceType($dnssd[0], '_airplay._tcp', '');
         foreach (is_array($dienste) ? $dienste : [] as $d) {
             $antwort = @ZC_QueryService($dnssd[0], (string)$d['Name'], (string)($d['Type'] ?? '_airplay._tcp'), (string)($d['Domain'] ?? 'local'));
             $a = is_array($antwort) && isset($antwort[0]) ? $antwort[0] : null;

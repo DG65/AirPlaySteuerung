@@ -42,6 +42,7 @@ class AirPlayGeraet extends IPSModule
     private const GUID_DNSSD = '{780B2D48-916C-4D59-AD35-5A429B2355A5}';
     /** Stereopaar: Netzsuche höchstens so oft erneuern (Sekunden) */
     private const PAAR_SUCHABSTAND = 600;
+    private const PAAR_ROLLEN_ABSTAND = 60;   // Rollen im Paar wechseln (ab 0.15.0)
     /** Adress-Nachführung: höchstens so oft nach der Geräte-ID suchen (Sekunden) */
     private const ADRESS_SUCHABSTAND = 300;
     /** Raumklima in der Kachel: Eigenschaft → Schlüssel in den Kacheldaten */
@@ -104,6 +105,7 @@ class AirPlayGeraet extends IPSModule
         $this->RegisterAttributeString('Ramp', '');
         $this->RegisterAttributeString('PairFound', '[]');
         $this->RegisterAttributeInteger('PairCheckTs', 0);
+        $this->RegisterAttributeInteger('PairRoleTs', 0);
         $this->RegisterAttributeString('HostFound', '');
         $this->RegisterAttributeInteger('HostCheckTs', 0);
         $this->RegisterAttributeString('DeviceIdLearned', '');
@@ -198,7 +200,7 @@ class AirPlayGeraet extends IPSModule
         if ($this->host() === '') {
             throw new AirPlayFehler('No address entered.');
         }
-        return new AirPlayAblauf($this->host(), fn (string $t) => $this->SendDebug('AirPlay', $t, 0), $this->ReadPropertyInteger('Port'));
+        return new AirPlayAblauf($this->host(), fn (string $t) => $this->SendDebug('AirPlay', $t, 0), $this->ReadPropertyInteger('Port'), $this->steuerHost());
     }
 
     /**

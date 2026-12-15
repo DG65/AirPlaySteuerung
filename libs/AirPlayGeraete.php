@@ -69,6 +69,46 @@ final class AirPlayGeraete
         return $out;
     }
 
+    /**
+     * Stereopaar unabhängig von der Rolle (ab 0.15.0): Im Paar wechselt, wer führt (live 15.12.2026: nach Radio-Start per
+     * Siri war Kind 1 Haupt, vorher Küche). Gruppe G = gid des Geräts, wenn es führt (igl=1), sonst seine pgid. Dazu
+     * gehören alle Geräte mit igl=1 und gid = G (der Führende) oder igl=0 und pgid = G (Mitglieder). Eine spontane
+     * AirPlay-Gruppe hat keine pgid und zählt nicht — ein einzelner führender HomePod ohne Mitglieder ist kein Paar.
+     * Das Gerät selbst: Kandidat mit dieser Adresse oder dieser Geräte-ID.
+     * @param list<array{txt:array, name:string, adresse:string}> $kandidaten
+     * @return array{selbst:?array{name:string, adresse:string, haupt:bool}, andere:list<array{name:string, adresse:string, haupt:bool}>}
+     */
+    public static function paarGruppe(array $kandidaten, string $host, string $geraeteId): array
+    {
+        $geraeteId = strtoupper(trim($geraeteId));
+        $selbst = null;
+        foreach ($kandidaten as $i => $k) {
+            if (($host !== '' && $k['adresse'] === $host)
+                || ($geraeteId !== '' && strtoupper((string)($k['txt']['deviceid'] ?? '')) === $geraeteId)) {
+                $selbst = $i;
+                break;
+            }
+        }
+        if ($selbst === null) {
+            return ['selbst' => null, 'andere' => []];
+        }
+        $eigen = $kandidaten[$selbst]['txt'];
+        $gruppe = (string)($eigen['igl'] ?? '') === '1' ? (string)($eigen['gid'] ?? '') : (string)($eigen['pgid'] ?? '');
+        $zeile = fn (array $k): array => ['name' => $k['name'], 'adresse' => $k['adresse'], 'haupt' => (string)($k['txt']['igl'] ?? '') === '1'];
+        $andere = [];
+        if ($gruppe !== '') {
+            foreach ($kandidaten as $i => $k) {
+                $t = $k['txt'];
+                $drin = ((string)($t['igl'] ?? '') === '1' && (string)($t['gid'] ?? '') === $gruppe)
+                    || ((string)($t['igl'] ?? '') === '0' && (string)($t['pgid'] ?? '') === $gruppe);
+                if ($i !== $selbst && $drin && $k['adresse'] !== '') {
+                    $andere[] = $zeile($k);
+                }
+            }
+        }
+        return ['selbst' => $zeile($kandidaten[$selbst]), 'andere' => $andere];
+    }
+
     /** TXT-Einträge „schluessel=wert" → Feld (Schlüssel klein). */
     /**
      * Adresse eines Geräts anhand seiner Geräte-ID (TXT „deviceid“, Groß-/Kleinschreibung egal) — ab 0.14.0

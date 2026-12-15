@@ -111,7 +111,21 @@ $g->setzen('Host', '192.168.2.26');
 pruefe('Paar aus der Netzsuche: Mitglied als weiterer Lautsprecher', privat($g, 'paarAdressen') === ['192.168.2.25'] && str_contains(privat($g, 'paarAnzeige'), 'HomePod Kind 1 (192.168.2.25)'));
 Attrappe::$mdns['HomePod Kind 1']['IPv4'] = ['192.168.2.99'];
 pruefe('Netzsuche nicht vor Ablauf des Suchabstands wiederholt', privat($g, 'paarAdressen') === ['192.168.2.25']);
+pruefe('Paar: Steuerung bleibt beim eigenen Gerät, solange es führt', privat($g, 'steuerHost') === '192.168.2.26');
+// Rollentausch wie live am 15.12.2026: Kind 1 führt, Küche ist Mitglied
+Attrappe::$mdns['HomePod Kind 1'] = ['IPv4' => ['192.168.2.25'], 'TXTRecords' => ['deviceid=92:B7:2D:AC:65:DB', 'gid=' . $gid . '+1', 'igl=1']];
+Attrappe::$mdns['HomePod Kueche']['TXTRecords'] = ['deviceid=66:5B:22:32:F9:EA', 'gid=' . $gid . '+1', 'igl=0', 'pgid=' . $gid . '+1'];
+pruefe('Rollen nicht vor Ablauf des Rollenabstands erneuert', privat($g, 'steuerHost') === '192.168.2.26');
+$g->WriteAttributeInteger('PairRoleTs', 0);
+pruefe('Rollentausch erkannt: Durchsage weiter an beide, Steuerung an den führenden Lautsprecher',
+    privat($g, 'paarAdressen') === ['192.168.2.25'] && privat($g, 'steuerHost') === '192.168.2.25' && str_contains(privat($g, 'paarAnzeige'), 'leads playback'));
+$g->WriteAttributeString('PairFound', '[{"name":"HomePod Kind 1","adresse":"192.168.2.25"}]');   // Stand bis 0.14.x
+pruefe('PairFound im alten Format weiter lesbar', privat($g, 'paarGefunden') === [['name' => 'HomePod Kind 1', 'adresse' => '192.168.2.25', 'haupt' => false]] && privat($g, 'steuerHost') === '192.168.2.26');
+$g->WriteAttributeInteger('PairCheckTs', 0);
+Attrappe::$mdns['HomePod Kind 1']['IPv4'] = ['192.168.2.25'];
+privat($g, 'paarSuchen');
 $g->setzen('PairMembers', '192.168.20.5, 192.168.2.26 ;192.168.20.5');
+pruefe('Eingetragene Lautsprecher: Steuerung beim eigenen Gerät (Rolle unbekannt)', privat($g, 'steuerHost') === '192.168.2.26');
 pruefe('Eingetragene Adressen gehen vor (ohne Doppelte und ohne eigene Adresse)', privat($g, 'paarAdressen') === ['192.168.20.5'] && str_contains(privat($g, 'paarAnzeige'), '(entered)'));
 $g->setzen('PairMembers', '');
 Attrappe::$mdns = null;
@@ -184,6 +198,8 @@ $regel(false);
 $basisR = ['verspaetet' => 0, 'fortgesetzt' => false, 'lautstaerkeZurueck' => false, 'wiederherstellenFehler' => '', 'lautsprecher' => 1, 'nichtErreicht' => [], 'zustandFehler' => ''];
 [$m, $p] = privat($g, 'durchsageErgebnis', ['fortgesetzt' => true] + $basisR, 30.0, '2,0');
 pruefe('Ergebnis ohne Störung: fortgesetzt, Protokoll nur Lautstärke', str_contains($m, 'Playback resumed.') && !str_contains($m, '⚠️') && $p === '30 %', $m . ' | ' . $p);
+[$m, $p] = privat($g, 'durchsageErgebnis', ['pauseFehlt' => true, 'fortgesetzt' => true] + $basisR, 20.0, '19,6');
+pruefe('Pause ohne Wirkung: Hinweis in Ergebnis und Protokoll', str_contains($m, 'could not be paused') && $p === '20 % · ⚠️ music not paused', $p);
 [$m, $p] = privat($g, 'durchsageErgebnis', ['zustandFehler' => 'no answer on the remote-control channel', 'lautsprecher' => 1, 'nichtErreicht' => ['192.168.10.67' => 'no answer to SETUP x']] + $basisR, 40.0, '3,3');
 pruefe('Forum #22: Grund für übersprungenes Pausieren/Fortsetzen steht in Ergebnis und Protokoll',
     str_contains($m, 'Playback state could not be read') && str_contains($m, 'no answer on the remote-control channel')

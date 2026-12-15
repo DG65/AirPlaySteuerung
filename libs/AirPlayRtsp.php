@@ -18,6 +18,11 @@ require_once __DIR__ . '/AirPlayAbsender.php';
 final class AirPlayRtsp
 {
     private const ZEITLIMIT = 5.0;
+    /**
+     * SETUP darf länger dauern (ab 0.15.0): Der gerade führende HomePod eines Paars brauchte live 15.12.2026 knapp 4 s,
+     * kurz nachdem seine Wiedergabe angehalten wurde. Über VLAN-Grenzen reichten 5 s nicht (Forum 145020 #22/#24).
+     */
+    private const ZEITLIMIT_SETUP = 12.0;
 
     private int $cseq = 0;
     private string $dacpId;
@@ -130,7 +135,8 @@ final class AirPlayRtsp
     {
         $this->verbindung->schreiben(self::nachricht($methode, $uri, $protokoll, $kopf, $koerper));
         $cseq = isset($kopf['CSeq']) ? (string)$kopf['CSeq'] : null;
-        $ende = microtime(true) + self::ZEITLIMIT;
+        $start = microtime(true);
+        $ende = $start + ($methode === 'SETUP' ? self::ZEITLIMIT_SETUP : self::ZEITLIMIT);
         while (true) {
             while (($antwort = $this->verbindung->nachricht()) !== null) {
                 if ($cseq === null || ($antwort['kopf']['cseq'] ?? $cseq) === $cseq) {

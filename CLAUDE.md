@@ -190,6 +190,25 @@
   Protokoll: „40 % · ⚠️ Lautsprecher … nicht erreicht, Wiedergabezustand nicht lesbar“. Anlass Forum #22 (Jochen,
   Paar in VLAN .10, Symcon .20): Mitglied 192.168.10.67 „keine Antwort auf SETUP“, kein Fortsetzen ohne erkennbaren Grund.
 
+## Stereopaar rollenunabhängig (0.15.0, 15.12.2026)
+
+- Live 15.12.2026 (Paar Küche .26 / Kind 1 .27, 1. Gen., 27.3): Wer führt (igl=1), wechselt — nach Radio-Start per Siri
+  führte Kind 1. Das Mitglied meldet über MRP einen alten Stand („Apple Music, pausiert“, Lautstärke NULL), nur der
+  Führende kennt die Wiedergabe (SWR3, 16,7). Ohne Anhalten mischt der HomePod die Durchsage geduckt über die Musik.
+- `AirPlayGeraete::paarGruppe()`: Gruppe = gid (wenn igl=1) bzw. pgid; alle mit igl=1+gid=G oder igl=0+pgid=G.
+  PairFound = {selbst, andere[name, adresse, haupt]} (alte Liste weiter lesbar). Rollen: `paarRollenAuffrischen()` fragt
+  nur die Paar-Namen per ZC_QueryService ab (0,5–1,5 s je Gerät), höchstens alle PAAR_ROLLEN_ABSTAND = 60 s, auch im
+  Update (nur Rollen, keine volle Suche). `steuerHost()` → 4. Parameter von AirPlayAblauf; `mitFernsteuerung($arbeit, $host)`.
+- `durchsage()`: Lautstärke NULL beim gelesenen Zustand = Mitglied → übrige Lautsprecher fragen, Führenden nehmen (für
+  Hand-Einträge ohne Netzsuche, Forum #22 Jochen). SETUP-Zeitlimit 12 s (`ZEITLIMIT_SETUP`), führender HomePod brauchte
+  nach dem Anhalten 3,3–4 s. Hörtest 22:24 aus Sicht der Instanz Küche: beide gespielt, fortgesetzt, Dietmar „beide“.
+- Beobachtung danach: Mac-AirPlay aufs Paar spielte einige Minuten nur rechts, dann von selbst wieder beide — Ursache offen.
+- `AIRP_Play` meldete Erfolg, startete aber nichts, während Apple Music auch per Siri hakte — nicht weiter verfolgt.
+- 22:32: Pause bestätigt, Musik lief hörbar weiter, Durchsage angenommen, aber nicht hörbar (vorher MRP-Lautstärke gesetzt,
+  Kopplung einmal ohne Antwort). Seitdem: Pause nachprüfen (2 × 1 s, notfalls zweites Pause, sonst `pauseFehlt` → Hinweis)
+  und zweiter Leseversuch. Kompletttest 22:41 (Gong + 18 s Piper-Text, 20 %, Musik per Siri): Dietmar „alles sauber“.
+  SETUP beim Führenden schwankt 1,8–6,2 s.
+
 ## Offen / nächste Stufen
 
 - **Ein Kanal-Verteiler für Audio + MRP (Code-Prüfung 22.11.2026, zurückgestellt):** `AirPlayAudioStrom::bedienen` und

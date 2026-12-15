@@ -30,6 +30,7 @@ trait AirPlayGeraetWiedergabe
         }
         return $this->mitSperre(function (): bool {
             try {
+                $this->paarAktuellHalten(true);   // Anzeige vom gerade führenden Lautsprecher des Paars (ab 0.15.0)
                 $this->wiedergabeSchreiben($this->mitNachfuehrung(fn () => $this->ablauf()->zustand(self::coverTitel($this->ReadAttributeString('CoverKey')))));
                 $this->erreichbar(true);
                 return true;

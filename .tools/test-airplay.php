@@ -182,6 +182,25 @@ $alle = [
     ['txt' => $mac, 'name' => 'MacBook', 'adresse' => '192.168.2.80'],
 ];
 pruefe('Stereopaar: Mitglied zum Haupt-HomePod gefunden', AirPlayGeraete::paarMitglieder($kueche, $alle) === [['name' => 'HomePod Kind 1', 'adresse' => '192.168.2.25']]);
+// Rollenunabhängig (0.15.0): TXT wie live am 15.12.2026 22:08 (Kind 1 führt, Küche ist Mitglied)
+$g2 = '1840CD44-1B0A-5E66-83D7-B9A9784DC58F+1+6217C69B-102D-4EF1-9109-5553B9C88699';
+$getauscht = [
+    ['txt' => AirPlayGeraete::txt(['deviceid=92:B7:2D:AC:65:DB', 'igl=1', 'gid=' . $g2]), 'name' => 'HomePod Kind 1', 'adresse' => '192.168.2.27'],
+    ['txt' => AirPlayGeraete::txt(['deviceid=66:5B:22:32:F9:EA', 'igl=0', 'gid=' . $g2, 'pgid=' . $g2]), 'name' => 'HomePod Kueche', 'adresse' => '192.168.2.26'],
+    ['txt' => AirPlayGeraete::txt(['deviceid=36:54:DB:30:9B:59', 'igl=1', 'gid=B97D4C48+3E59ED47']), 'name' => 'HomePod Schlafen', 'adresse' => '192.168.2.28'],
+];
+$pg = AirPlayGeraete::paarGruppe($getauscht, '192.168.2.26', '');
+pruefe('Paar rollenunabhängig: Küche als Mitglied findet Kind 1 als Führenden', $pg['selbst']['haupt'] === false
+    && $pg['andere'] === [['name' => 'HomePod Kind 1', 'adresse' => '192.168.2.27', 'haupt' => true]], json_encode($pg));
+$pg = AirPlayGeraete::paarGruppe($getauscht, '', '66:5b:22:32:f9:ea');
+pruefe('Paar rollenunabhängig: Gerät über die Geräte-ID gefunden (Adresse unbekannt)', $pg['selbst']['adresse'] === '192.168.2.26' && count($pg['andere']) === 1);
+$pg = AirPlayGeraete::paarGruppe($getauscht, '192.168.2.27', '');
+pruefe('Paar rollenunabhängig: Führender findet das Mitglied', $pg['selbst']['haupt'] === true
+    && $pg['andere'] === [['name' => 'HomePod Kueche', 'adresse' => '192.168.2.26', 'haupt' => false]]);
+pruefe('Paar rollenunabhängig: einzelner HomePod und unbekanntes Gerät haben keine anderen',
+    AirPlayGeraete::paarGruppe($getauscht, '192.168.2.28', '')['andere'] === [] && AirPlayGeraete::paarGruppe($getauscht, '10.0.0.1', '')['selbst'] === null);
+pruefe('Paar rollenunabhängig: alter Fall (Küche führt) wie paarMitglieder', array_column(AirPlayGeraete::paarGruppe($alle, '192.168.2.26', '')['andere'], 'adresse') === ['192.168.2.25']
+    && AirPlayGeraete::paarGruppe($alle, '192.168.2.25', '')['andere'] === [['name' => 'HomePod Kueche', 'adresse' => '192.168.2.26', 'haupt' => true]]);
 pruefe('Stereopaar: einzelner HomePod und Mitglied selbst haben keine weiteren Lautsprecher',
     AirPlayGeraete::paarMitglieder($schlafen, $alle) === [] && AirPlayGeraete::paarMitglieder($kind, $alle) === []);
 $spontan = AirPlayGeraete::txt(['gid=' . $gid, 'igl=0']);   // spontane Gruppe: gleiche gid, aber keine pgid

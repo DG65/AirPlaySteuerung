@@ -1,6 +1,26 @@
 # Changelog
 
-## 0.14.1 (15.12.2026)
+## 0.15.0 (15.12.2026)
+
+- **Stereopaar: egal, welcher Lautsprecher gerade führt** (Forum-Thread 145020 #22/#24). In einem HomePod-Paar wechselt,
+  wer die Wiedergabe führt, zum Beispiel nach einem Siri-Befehl am anderen Lautsprecher. Bisher fand das Gerät dann kein
+  Paar mehr (Durchsage nur auf einem Lautsprecher) und las beim anderen einen veralteten Zustand: Laufende Musik oder
+  Radio wurde nicht erkannt, nicht fortgesetzt und die Lautstärke nicht zurückgestellt. Jetzt erkennt das Modul das Paar
+  unabhängig von der Rolle, prüft höchstens einmal pro Minute, wer führt, und schickt Anhalten, Fortsetzen und Lautstärke
+  dorthin. Die Anzeige der laufenden Wiedergabe kommt ebenfalls vom führenden Lautsprecher.
+- **Von Hand eingetragene Lautsprecher:** Meldet der angelegte HomePod keine Lautstärke, fragt das Modul vor der Durchsage
+  die anderen Lautsprecher des Paars und steuert über den, der die Wiedergabe kennt.
+- **Mehr Zeit beim Einrichten des Tons:** bis 12 statt 5 Sekunden. Der führende HomePod brauchte im Test kurz nach dem
+  Anhalten über 3 Sekunden; über VLAN-Grenzen kann das länger dauern. Die Dauer steht im Debug.
+- **Anhalten wird nachgeprüft:** Bestätigt der HomePod „Pause“, spielt aber weiter, nimmt er die Durchsage an, ohne sie
+  hörbar abzuspielen (live beobachtet). Das Modul prüft nach dem Anhalten, schickt „Pause“ notfalls ein zweites Mal und
+  meldet es in Ergebnis und Protokoll, wenn die Musik trotzdem weiterläuft.
+- **Zweiter Versuch beim Lesen des Zustands:** Antwortet der HomePod vor der Durchsage einmal nicht, versucht das Modul es
+  noch einmal, statt auf Anhalten, Fortsetzen und Lautstärke zu verzichten.
+- Hörtest 15.12.2026 am Paar aus zwei HomePods (1. Generation, Software 27.3): Musik angehalten, Gong und 18 s Sprechtext
+  auf beiden, Musik und Radio danach mit der alten Lautstärke fortgesetzt.
+
+## 0.14.1 (15.12.2026, Store-Beta, Stable im Review)
 
 - **Durchsage-Ergebnis nennt, warum Musik nicht angehalten oder fortgesetzt wurde** (Forum-Thread 145020 #22). Konnte
   das Gerät den Wiedergabezustand vor der Durchsage nicht lesen, hat es Pausieren, Fortsetzen und das Zurückstellen der

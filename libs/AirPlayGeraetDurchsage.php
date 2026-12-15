@@ -317,6 +317,10 @@ trait AirPlayGeraetDurchsage
             $meldung .= ' ' . AirPlayText::t('⚠️ Playback state could not be read before the announcement, so music was neither paused nor resumed and the volume was not restored: %s', $r['zustandFehler']);
             $warnungen[] = AirPlayText::t('playback state not readable');
         }
+        if ($r['pauseFehlt'] ?? false) {
+            $meldung .= ' ' . AirPlayText::t('⚠️ The music could not be paused — the speaker kept playing it, so the announcement may not have been audible.');
+            $warnungen[] = AirPlayText::t('music not paused');
+        }
         if ($r['fortgesetzt']) {
             $meldung .= ' ' . AirPlayText::t('Playback resumed.');
         }

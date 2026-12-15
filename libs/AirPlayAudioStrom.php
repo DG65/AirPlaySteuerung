@@ -70,6 +70,7 @@ final class AirPlayAudioStrom
 
     public function einrichten(): void
     {
+        $start = microtime(true);
         $this->zeit = self::udpOeffnen($this->rtsp->verbindung->lokaleIp);
         $this->steuerung = self::udpOeffnen($this->rtsp->verbindung->lokaleIp);
 
@@ -109,7 +110,7 @@ final class AirPlayAudioStrom
         }
         $this->audio = $audio;
         $this->chiffre = new AirPlayChaCha($shk, $shk);
-        ($this->log)(sprintf('Strom eingerichtet: Daten %d, Steuerung %d, Event %d', $datenPort, $this->steuerPort, $ereignisPort));
+        ($this->log)(sprintf('Strom eingerichtet bei %s in %.1f s: Daten %d, Steuerung %d, Event %d', $this->host, microtime(true) - $start, $datenPort, $this->steuerPort, $ereignisPort));
     }
 
     /** Angaben zum Absender im ersten SETUP (wie ein iPhone, so wie pyatv). */
