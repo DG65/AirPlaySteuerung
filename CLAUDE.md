@@ -209,6 +209,16 @@
   und zweiter Leseversuch. Kompletttest 22:41 (Gong + 18 s Piper-Text, 20 %, Musik per Siri): Dietmar „alles sauber“.
   SETUP beim Führenden schwankt 1,8–6,2 s.
 
+## Paar: Auslassen und Anzeige vom Führenden (0.15.1, 16.12.2026)
+
+- Forum #26 (Jochen, 0.15.0): Anhalten/Fortsetzen geht, Durchsage weiter nur auf einem, „sehr lange Wartezeit“ (12-s-SETUP
+  bei jedem Versuch am Mitglied .67 über VLAN), Wunsch Radio-Logo/Sender.
+- `PairSkip` {adresse: bis}: nicht erreichte Paar-Lautsprecher PAAR_AUSLASSEN = 1800 s auslassen; `durchsage(..., $weitere,
+  $nurSteuerung)` fragt Ausgelassene nur für die Führenden-Suche. ApplyChanges leert PairSkip.
+- `LeaderLearned`: `zustand($cover, $andere)` liest beim Steuergerät, bei Lautstärke NULL reihum bei den anderen und liefert
+  `steuerHost`; Modul merkt ihn (`fuehrendenMerken`), `steuerHost()` nutzt ihn bei Hand-Einträgen. Netzsuche geht vor.
+- Radio-Logo: ob der HomePod bei Radio ein Cover liefert, ist ungeprüft (nur Sendername SWR3 am 15.12. gesehen).
+
 ## Offen / nächste Stufen
 
 - **Ein Kanal-Verteiler für Audio + MRP (Code-Prüfung 22.11.2026, zurückgestellt):** `AirPlayAudioStrom::bedienen` und

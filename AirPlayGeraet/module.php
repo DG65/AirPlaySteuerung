@@ -43,6 +43,7 @@ class AirPlayGeraet extends IPSModule
     /** Stereopaar: Netzsuche höchstens so oft erneuern (Sekunden) */
     private const PAAR_SUCHABSTAND = 600;
     private const PAAR_ROLLEN_ABSTAND = 60;   // Rollen im Paar wechseln (ab 0.15.0)
+    private const PAAR_AUSLASSEN = 1800;      // Paar-Lautsprecher ohne Antwort so lange auslassen (ab 0.15.1)
     /** Adress-Nachführung: höchstens so oft nach der Geräte-ID suchen (Sekunden) */
     private const ADRESS_SUCHABSTAND = 300;
     /** Raumklima in der Kachel: Eigenschaft → Schlüssel in den Kacheldaten */
@@ -106,6 +107,8 @@ class AirPlayGeraet extends IPSModule
         $this->RegisterAttributeString('PairFound', '[]');
         $this->RegisterAttributeInteger('PairCheckTs', 0);
         $this->RegisterAttributeInteger('PairRoleTs', 0);
+        $this->RegisterAttributeString('LeaderLearned', '');
+        $this->RegisterAttributeString('PairSkip', '{}');
         $this->RegisterAttributeString('HostFound', '');
         $this->RegisterAttributeInteger('HostCheckTs', 0);
         $this->RegisterAttributeString('DeviceIdLearned', '');
@@ -122,6 +125,7 @@ class AirPlayGeraet extends IPSModule
     public function ApplyChanges()
     {
         parent::ApplyChanges();
+        $this->WriteAttributeString('PairSkip', '{}');   // geänderte Einstellungen: ausgelassene Lautsprecher neu versuchen
         $bereit = $this->statusPruefen();
         if ($this->fernsteuerungAn()) {
             $this->variablenSicherstellen();

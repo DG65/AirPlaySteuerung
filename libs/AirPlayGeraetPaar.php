@@ -84,7 +84,8 @@ trait AirPlayGeraetPaar
 
     /**
      * Gerät für Zustand, Befehle und Lautstärke: der gerade führende Lautsprecher des Paars, sonst dieses Gerät.
-     * Bei von Hand eingetragenen Lautsprechern ist die Rolle unbekannt; dann sucht AirPlayAblauf::durchsage selbst.
+     * Netzsuche kennt die Rolle; bei von Hand eingetragenen Lautsprechern zählt der zuletzt über MRP gefundene
+     * (Attribut LeaderLearned, ab 0.15.1 — Forum #26: Anzeige blieb leer, weil sie vom Mitglied kam).
      */
     private function steuerHost(): string
     {
@@ -95,7 +96,49 @@ trait AirPlayGeraetPaar
                 }
             }
         }
-        return $this->host();
+        $gelernt = $this->ReadAttributeString('LeaderLearned');
+        return $gelernt !== '' && in_array($gelernt, $this->paarSteuerKandidaten(), true) ? $gelernt : $this->host();
+    }
+
+    /** Alle übrigen Lautsprecher des Paars (eingetragen oder gefunden), auch gerade ausgelassene. */
+    private function paarSteuerKandidaten(): array
+    {
+        $hand = $this->paarHandAdressen();
+        return $hand !== [] ? $hand : array_column($this->paarGefunden(), 'adresse');
+    }
+
+    /** Vom Ablauf gefundenen führenden Lautsprecher merken (leer = dieses Gerät). */
+    private function fuehrendenMerken(string $host): void
+    {
+        $neu = $host === $this->host() ? '' : $host;
+        if ($neu !== $this->ReadAttributeString('LeaderLearned')) {
+            $this->WriteAttributeString('LeaderLearned', $neu);
+            $this->SendDebug('Stereopaar', 'führt die Wiedergabe: ' . ($host !== '' ? $host : '?'), 0);
+        }
+    }
+
+    /**
+     * Paar-Lautsprecher, die gerade ausgelassen werden: antworteten bei einer Durchsage nicht (ab 0.15.1, Forum #26 —
+     * sonst wartet jede Durchsage bis zum SETUP-Zeitlimit). @return array<string,int> Adresse => ausgelassen bis
+     */
+    private function paarAusgelassen(): array
+    {
+        $liste = json_decode($this->ReadAttributeString('PairSkip'), true);
+        return is_array($liste) ? array_filter(array_map('intval', $liste), fn (int $bis): bool => $bis > time()) : [];
+    }
+
+    /** Nach einer Durchsage: nicht erreichte auslassen, erreichte wieder aufnehmen. */
+    private function paarAuslassenMerken(array $versucht, array $nichtErreicht): void
+    {
+        $liste = $this->paarAusgelassen();
+        foreach ($versucht as $h) {
+            if (isset($nichtErreicht[$h])) {
+                $liste[$h] = time() + self::PAAR_AUSLASSEN;
+            } else {
+                unset($liste[$h]);
+            }
+        }
+        $this->WriteAttributeString('PairSkip', (string)json_encode($liste));
     }
 
     /** @return list<string> */

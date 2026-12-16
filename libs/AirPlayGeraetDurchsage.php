@@ -282,7 +282,13 @@ trait AirPlayGeraetDurchsage
         $fortsetzen = $this->fernsteuerungAn() && $this->ReadPropertyBoolean('ResumeAfterAnnouncement');
         $protokoll = '';
         $ok = $this->mitSperre(function () use ($pcm, $wert, $fortsetzen, &$protokoll): bool {
-            $r = $this->ablauf()->durchsage($pcm, $wert, $fortsetzen, $this->paarAdressen());
+            $paar = $this->paarAdressen();
+            $ausgelassen = array_intersect_key($this->paarAusgelassen(), array_flip($paar));
+            $versucht = array_values(array_diff($paar, array_keys($ausgelassen)));
+            $r = $this->ablauf()->durchsage($pcm, $wert, $fortsetzen, $versucht, array_keys($ausgelassen));
+            $this->fuehrendenMerken($r['steuerHost'] ?? '');
+            $this->paarAuslassenMerken($versucht, $r['nichtErreicht']);
+            $r['ausgelassen'] = $ausgelassen;
             $sekunden = number_format(strlen($pcm) / 4 / AirPlayAudioStrom::ABTASTRATE, 1, ',', '');
             [$meldung, $protokoll] = self::durchsageErgebnis($r, $wert, $sekunden);
             $this->ergebnis($meldung);
@@ -309,8 +315,13 @@ trait AirPlayGeraetDurchsage
             $meldung .= ' ' . AirPlayText::t('Played on %s speakers (stereo pair).', $r['lautsprecher']);
         }
         foreach ($r['nichtErreicht'] as $adresse => $grund) {
-            $meldung .= ' ' . AirPlayText::t('⚠️ Speaker %s of the stereo pair not reached: %s', $adresse, $grund);
+            $meldung .= ' ' . AirPlayText::t('⚠️ Speaker %s of the stereo pair not reached: %s', $adresse, $grund)
+                . ' ' . AirPlayText::t('It is left out for the next %s minutes.', (int)(self::PAAR_AUSLASSEN / 60));
             $warnungen[] = AirPlayText::t('speaker %s not reached', $adresse);
+        }
+        foreach ($r['ausgelassen'] ?? [] as $adresse => $bis) {
+            $meldung .= ' ' . AirPlayText::t('ℹ️ Speaker %s of the stereo pair left out until %s (did not answer last time).', $adresse, date('H:i', (int)$bis));
+            $warnungen[] = AirPlayText::t('speaker %s left out', $adresse);
         }
         if (($r['zustandFehler'] ?? '') !== '') {
             // Ohne gelesenen Zustand weiß das Modul nicht, ob Musik lief: kein Pausieren, kein Fortsetzen

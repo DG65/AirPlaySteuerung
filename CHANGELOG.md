@@ -1,6 +1,16 @@
 # Changelog
 
-## 0.15.0 (15.12.2026)
+## 0.15.1 (16.12.2026)
+
+- **Kein Warten mehr auf einen stummen Paar-Lautsprecher** (Forum-Thread 145020 #26). Antwortet ein Lautsprecher des
+  Stereopaars bei einer Durchsage nicht, lässt das Modul ihn 30 Minuten aus, statt bei jeder Durchsage bis zu 12 Sekunden
+  auf ihn zu warten. Die Ergebniszeile sagt, bis wann. Für die Suche nach dem führenden Lautsprecher fragt das Modul ihn
+  trotzdem. Geänderte Einstellungen setzen das zurück.
+- **Anzeige vom führenden Lautsprecher auch bei eingetragenen Adressen.** Bisher kamen Titel und Sender (z. B. Radio per
+  Siri) bei von Hand eingetragenen Paar-Lautsprechern vom angelegten HomePod, auch wenn der andere führte; dann blieb die
+  Anzeige leer. Jetzt merkt sich das Modul, welcher Lautsprecher die Wiedergabe kennt, und fragt dort.
+
+## 0.15.0 (15.12.2026, Store-Beta)
 
 - **Stereopaar: egal, welcher Lautsprecher gerade führt** (Forum-Thread 145020 #22/#24). In einem HomePod-Paar wechselt,
   wer die Wiedergabe führt, zum Beispiel nach einem Siri-Befehl am anderen Lautsprecher. Bisher fand das Gerät dann kein

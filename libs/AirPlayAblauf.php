@@ -36,9 +36,30 @@ final class AirPlayAblauf
 
     /**
      * Wiedergabezustand lesen; Cover nur anfordern, wenn $coverSchluessel nicht zum aktuellen Titel passt.
-     * @return array AirPlayMrp::wiedergabe() + ['coverSchluessel' => string]
+     * $andere (ab 0.15.1): übrige Lautsprecher eines Paars. Meldet das Steuergerät keine Lautstärke (Mitglied mit altem
+     * Stand), wird reihum dort gelesen; der erste mit Lautstärke führt.
+     * @param list<string> $andere
+     * @return array AirPlayMrp::wiedergabe() + ['coverSchluessel' => string, 'steuerHost' => string]
      */
-    public function zustand(string $coverSchluessel = ''): array
+    public function zustand(string $coverSchluessel = '', array $andere = []): array
+    {
+        $w = $this->zustandBei($this->steuerHost, $coverSchluessel) + ['steuerHost' => $this->steuerHost];
+        if ($w['lautstaerke'] === null) {
+            foreach (array_diff(array_merge([$this->host], $andere), [$this->steuerHost, '']) as $h) {
+                try {
+                    $x = $this->zustandBei($h, $coverSchluessel);
+                } catch (Throwable) {
+                    continue;
+                }
+                if ($x['lautstaerke'] !== null) {
+                    return $x + ['steuerHost' => $h];
+                }
+            }
+        }
+        return $w;
+    }
+
+    private function zustandBei(string $host, string $coverSchluessel): array
     {
         return $this->mitFernsteuerung(function (AirPlayFernsteuerung $f) use ($coverSchluessel): array {
             $f->warten(self::LESEZEIT);
@@ -53,7 +74,7 @@ final class AirPlayAblauf
                 } while ($w['cover'] === '' && microtime(true) < $ende);
             }
             return $w + ['coverSchluessel' => $schluessel];
-        });
+        }, $host);
     }
 
     /** Schlüssel, an dem ein Titelwechsel erkannt wird. */
@@ -108,20 +129,23 @@ final class AirPlayAblauf
      * @param float|null $lautstaerke 0–100 %, null = Lautstärke des Geräts nicht ändern
      * @param list<string> $weitere
      * Scheitert das Wiederherstellen, gilt die Durchsage trotzdem als gespielt (Grund in wiederherstellenFehler).
-     * @return array{verspaetet:int, fortgesetzt:bool, lautstaerkeZurueck:bool, wiederherstellenFehler:string, lautsprecher:int, nichtErreicht:array<string,string>, zustandFehler:string, pauseFehlt:bool}
+     * @return array{verspaetet:int, fortgesetzt:bool, lautstaerkeZurueck:bool, wiederherstellenFehler:string, lautsprecher:int, nichtErreicht:array<string,string>, zustandFehler:string, pauseFehlt:bool, steuerHost:string}
      */
-    public function durchsage(string $pcm, ?float $lautstaerke, bool $fortsetzen, array $weitere = []): array
+    public function durchsage(string $pcm, ?float $lautstaerke, bool $fortsetzen, array $weitere = [], array $nurSteuerung = []): array
     {
         $weitere = array_values(array_unique(array_filter($weitere, fn (string $h): bool => $h !== '' && $h !== $this->host)));
+        // $nurSteuerung (ab 0.15.1): Paar-Lautsprecher, die gerade ausgelassen werden (antworteten zuletzt nicht auf SETUP) —
+        // für die Suche nach dem führenden Lautsprecher trotzdem fragen, aber keinen Ton schicken.
+        $paar = array_values(array_unique(array_merge($weitere, array_filter($nurSteuerung, fn (string $h): bool => $h !== '' && $h !== $this->host))));
         $vorher = null;
         $zustandFehler = '';
         $steuer = $this->steuerHost;
-        if ($fortsetzen || $weitere !== []) {
+        if ($fortsetzen || $paar !== []) {
             try {
-                $lesen = function (AirPlayFernsteuerung $f) use ($weitere): array {
+                $lesen = function (AirPlayFernsteuerung $f) use ($paar): array {
                     $f->warten(self::LESEZEIT);
                     $w = $f->mrp->wiedergabe();
-                    if ($weitere !== [] && $w['zustand'] === 'playing') {
+                    if ($paar !== [] && $w['zustand'] === 'playing') {
                         $f->befehl('pause');   // Paar anhalten, bevor das Mitglied eine eigene Sitzung bekommt
                         // Pause nachprüfen (ab 0.15.0): live 15.12.2026 bestätigte der HomePod einmal, spielte aber weiter —
                         // dann nahm er die Durchsage an, ohne sie hörbar abzuspielen.
@@ -152,7 +176,7 @@ final class AirPlayAblauf
                 }
                 // Ohne Lautstärke antwortet ein Paar-Mitglied mit altem Stand: dann den führenden Lautsprecher suchen
                 if ($vorher['lautstaerke'] === null) {
-                    foreach (array_diff(array_merge([$this->host], $weitere), [$steuer]) as $h) {
+                    foreach (array_diff(array_merge([$this->host], $paar), [$steuer]) as $h) {
                         try {
                             $w = $this->mitFernsteuerung($lesen, $h);
                         } catch (Throwable) {
@@ -227,7 +251,7 @@ final class AirPlayAblauf
         $wiederSpielen = $vorher !== null && $vorher['zustand'] === 'playing';
         $alteLautstaerke = $vorher !== null && $lautstaerke !== null ? $vorher['lautstaerke'] : null;
         if ($wiederSpielen || $alteLautstaerke !== null) {
-            if ($weitere !== []) {
+            if ($paar !== []) {
                 usleep((int)(self::PAAR_PAUSE * 1e6));
             }
             try {
@@ -250,7 +274,7 @@ final class AirPlayAblauf
         return [
             'verspaetet' => $ergebnis['verspaetet'], 'fortgesetzt' => $fortgesetzt, 'lautstaerkeZurueck' => $lautZurueck,
             'wiederherstellenFehler' => $fehler, 'lautsprecher' => $lautsprecher, 'nichtErreicht' => $nichtErreicht,
-            'zustandFehler' => $zustandFehler, 'pauseFehlt' => (bool)($vorher['pauseFehlt'] ?? false),
+            'zustandFehler' => $zustandFehler, 'pauseFehlt' => (bool)($vorher['pauseFehlt'] ?? false), 'steuerHost' => $steuer,
         ];
     }
 
