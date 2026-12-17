@@ -282,12 +282,10 @@ trait AirPlayGeraetDurchsage
         $fortsetzen = $this->fernsteuerungAn() && $this->ReadPropertyBoolean('ResumeAfterAnnouncement');
         $protokoll = '';
         $ok = $this->mitSperre(function () use ($pcm, $wert, $fortsetzen, &$protokoll): bool {
-            $paar = $this->paarAdressen();
-            $ausgelassen = array_intersect_key($this->paarAusgelassen(), array_flip($paar));
-            $versucht = array_values(array_diff($paar, array_keys($ausgelassen)));
-            $r = $this->ablauf()->durchsage($pcm, $wert, $fortsetzen, $versucht, array_keys($ausgelassen));
+            [$ton, $nurSteuerung, $ausgelassen] = self::paarAufteilen($this->paarAdressen(), $this->paarAusgelassen(), $this->ReadPropertyBoolean('PairControlOnly'));
+            $r = $this->ablauf()->durchsage($pcm, $wert, $fortsetzen, $ton, $nurSteuerung);
             $this->fuehrendenMerken($r['steuerHost'] ?? '');
-            $this->paarAuslassenMerken($versucht, $r['nichtErreicht']);
+            $this->paarAuslassenMerken($ton, $r['nichtErreicht']);
             $r['ausgelassen'] = $ausgelassen;
             $sekunden = number_format(strlen($pcm) / 4 / AirPlayAudioStrom::ABTASTRATE, 1, ',', '');
             [$meldung, $protokoll] = self::durchsageErgebnis($r, $wert, $sekunden);
@@ -298,6 +296,22 @@ trait AirPlayGeraetDurchsage
         $this->protokollieren($quelle, $text, $ok, $info);
         $this->kachelAktualisieren();
         return $ok;
+    }
+
+    /**
+     * Paar-Lautsprecher aufteilen: Ton bekommen, nur für Anhalten/Fortsetzen gefragt, gerade ausgelassen (mit Ende).
+     * $nurSteuerung (Property PairControlOnly, ab 0.15.3, PN Jochen: ein HomePod nimmt nie Ton an): alle nur zur Steuerung,
+     * ohne 12-s-Wartezeit alle 30 Minuten und ohne Warnung.
+     * @param list<string> $paar @param array<string,int> $auslassen
+     * @return array{0:list<string>, 1:list<string>, 2:array<string,int>}
+     */
+    private static function paarAufteilen(array $paar, array $auslassen, bool $nurSteuerung): array
+    {
+        if ($nurSteuerung) {
+            return [[], $paar, []];
+        }
+        $ausgelassen = array_intersect_key($auslassen, array_flip($paar));
+        return [array_values(array_diff($paar, array_keys($ausgelassen))), array_keys($ausgelassen), $ausgelassen];
     }
 
     /**

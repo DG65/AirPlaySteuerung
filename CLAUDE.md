@@ -228,6 +228,12 @@
   liest bei nicht erreichten Paar-Lautsprechern GET /info (ohne Kopplung) von allen Beteiligten: statusFlags, TXT-flags,
   Software, gid/pgid, igl. Live nicht geprüft (Mac am 17.12. nicht im Heimnetz).
 
+## Paar-Lautsprecher nur zur Steuerung (0.15.3, 17.12.2026)
+
+- PN Jochen (Thema 145258): .67 nimmt auch allein ohne Paar nie Ton an (SETUP 2 hängt, 0 Zeitabfragen), auch nach Neustart und
+  neu angelegtem Paar → gerätespezifisch. Property `PairControlOnly` (Häkchen): `paarAufteilen()` gibt alle Paar-Adressen nur als
+  `$nurSteuerung` an `durchsage()` (Führenden-Suche, Anhalten/Fortsetzen), kein Ton, kein PairSkip, keine Warnung.
+
 ## Offen / nächste Stufen
 
 - **Ein Kanal-Verteiler für Audio + MRP (Code-Prüfung 22.11.2026, zurückgestellt):** `AirPlayAudioStrom::bedienen` und

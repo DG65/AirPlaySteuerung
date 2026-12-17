@@ -188,6 +188,7 @@ trait AirPlayGeraetOberflaeche
                 ['type' => 'ValidationTextBox', 'name' => 'Model', 'caption' => 'Device type', 'width' => '400px', 'enabled' => false],
                 ['type' => 'Button', 'caption' => '🔗 Test connection (no sound)', 'onClick' => 'AIRP_UITest($id);'],
                 ['type' => 'ValidationTextBox', 'name' => 'PairMembers', 'caption' => 'Further speakers of a stereo pair (IP addresses, empty = find automatically)', 'width' => '520px'],
+                ['type' => 'CheckBox', 'name' => 'PairControlOnly', 'caption' => 'Further speakers only for pausing and resuming, announcement only on this speaker'],
                 ['type' => 'RowLayout', 'items' => [
                     ['type' => 'Label', 'name' => 'PairStatus', 'caption' => $this->paarAnzeige()],
                     ['type' => 'Button', 'caption' => '🔍 Search for stereo pair', 'onClick' => 'AIRP_UIPair($id);'],

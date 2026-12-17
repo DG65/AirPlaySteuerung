@@ -422,6 +422,7 @@
             "music not paused": "Musik nicht angehalten",
             "It is left out for the next %s minutes.": "Er wird die nächsten %s Minuten ausgelassen.",
             "ℹ️ Speaker %s of the stereo pair left out until %s (did not answer last time).": "ℹ️ Lautsprecher %s des Stereopaars bis %s ausgelassen (antwortete zuletzt nicht).",
+            "Further speakers only for pausing and resuming, announcement only on this speaker": "Weitere Lautsprecher nur zum Anhalten und Fortsetzen, Durchsage nur auf diesem Lautsprecher",
             "speaker %s left out": "Lautsprecher %s ausgelassen",
             "speaker %s not reached": "Lautsprecher %s nicht erreicht",
             "playback state not readable": "Wiedergabezustand nicht lesbar",

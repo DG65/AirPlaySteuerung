@@ -115,6 +115,10 @@ example after a Siri command on the other HomePod). The module detects this (net
 sends pause, resume and volume to the speaker that currently leads. With speakers entered by hand it asks both before the
 announcement. Tested on 15.12.2026 with HomePod software 27.3, also with radio via Siri.
 
+If one of the two speakers does not accept audio from the module (the result line then reports it as not reached), tick
+"Further speakers only for pausing and resuming" (from 0.15.3). The announcement then plays only on the created speaker, but
+the module still asks the other one which speaker leads playback and pauses the music on both.
+
 ## Scripting
 
 ```php

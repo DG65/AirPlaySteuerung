@@ -116,6 +116,10 @@ nach einem Siri-Befehl am anderen HomePod). Das Modul erkennt das (Netzsuche, h�
 Anhalten, Fortsetzen und Lautstärke an den Lautsprecher, der gerade führt. Bei von Hand eingetragenen Lautsprechern fragt es
 vor der Durchsage beide. Geprüft am 15.12.2026 mit HomePod-Software 27.3, auch mit Radio über Siri.
 
+Nimmt einer der beiden Lautsprecher den Ton vom Modul nicht an (die Ergebniszeile meldet ihn dann als nicht erreicht), das
+Häkchen „Weitere Lautsprecher nur zum Anhalten und Fortsetzen“ setzen (ab 0.15.3). Die Durchsage kommt dann nur auf dem
+angelegten Lautsprecher, das Modul fragt den anderen aber weiter, wer die Wiedergabe führt, und hält die Musik an beiden an.
+
 ## Verwendung in Skripten
 
 ```php

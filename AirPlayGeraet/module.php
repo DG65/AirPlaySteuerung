@@ -77,6 +77,7 @@ class AirPlayGeraet extends IPSModule
         $this->RegisterPropertyInteger('TemperatureVariable', 0);
         $this->RegisterPropertyInteger('HumidityVariable', 0);
         $this->RegisterPropertyString('PairMembers', '');
+        $this->RegisterPropertyBoolean('PairControlOnly', false);   // ab 0.15.3: weitere Lautsprecher ohne Ton
         // Durchsagen
         $this->RegisterPropertyBoolean('SetVolume', true);
         $this->RegisterPropertyInteger('Volume', 30);

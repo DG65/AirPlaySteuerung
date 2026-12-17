@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.15.2 (17.12.2026)
+## 0.15.3 (17.12.2026)
+
+- **Neues Häkchen „Weitere Lautsprecher nur zum Anhalten und Fortsetzen“** im Gerät (Abschnitt Verbindung). Für Stereopaare,
+  bei denen ein Lautsprecher den Ton vom Modul nicht annimmt (Forum-Thread 145020, Fall von Jochen): Die Durchsage kommt nur auf
+  dem angelegten Lautsprecher, der andere wird aber weiter gefragt, wer die Wiedergabe führt. So hält das Modul die Musik auch
+  dann an und setzt sie fort, wenn gerade der andere führt, ohne bei jeder Durchsage auf ihn zu warten und ohne Warnung.
+
+## 0.15.2 (17.12.2026, Store-Beta)
 
 - **Mehr Angaben im Debug-Fenster, wenn ein Lautsprecher den Ton nicht annimmt** (Forum-Thread 145020 #30). Das Modul
   protokolliert jetzt, welcher der beiden Einrichtungsschritte (Sitzung oder Tonstrom) hängt, nach wie vielen Sekunden,
