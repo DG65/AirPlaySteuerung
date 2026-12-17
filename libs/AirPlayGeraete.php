@@ -158,10 +158,16 @@ final class AirPlayGeraete
      * Bevorzugt der mitgelieferte Bonjour-Eintrag txtAirPlay — derselbe wie bei der Suche —, sonst die
      * Einzelfelder model, deviceID, features und statusFlags.
      */
-    public static function ausInfo(array $info): array
+    /** Roher Bonjour-TXT aus GET /info (Schlüssel => Wert), leer wenn das Gerät keinen mitschickt. */
+    public static function txtAusInfo(array $info): array
     {
         $roh = $info['txtAirPlay'] ?? null;
-        $txt = is_object($roh) && isset($roh->bytes) ? self::txt(self::txtBytes((string)$roh->bytes)) : [];
+        return is_object($roh) && isset($roh->bytes) ? self::txt(self::txtBytes((string)$roh->bytes)) : [];
+    }
+
+    public static function ausInfo(array $info): array
+    {
+        $txt = self::txtAusInfo($info);
         if (!isset($txt['model'])) {
             $f = (int)($info['features'] ?? 0);
             $txt += [

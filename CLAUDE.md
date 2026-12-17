@@ -219,6 +219,15 @@
   `steuerHost`; Modul merkt ihn (`fuehrendenMerken`), `steuerHost()` nutzt ihn bei Hand-Einträgen. Netzsuche geht vor.
 - Radio-Logo: ob der HomePod bei Radio ein Cover liefert, ist ungeprüft (nur Sendername SWR3 am 15.12. gesehen).
 
+## Diagnose stummer Lautsprecher (0.15.2, 17.12.2026)
+
+- Forum #18/#22/#24/#30 (Jochen, Paar 1. Gen. 27.3 in VLAN .10, Symcon .20, Firewall für beide gleich): Mitglied .67 nimmt
+  nie Ton an — auch direkt angesprochen (#18) „keine Antwort auf SETUP“, Kopplung klappt. Kein anderer Absender (#32).
+- `AirPlayAudioStrom::setup()` protokolliert Schritt (1 Sitzung / 2 Tonstrom), Dauer, empfangene Zeitabfragen (UDP-NTP vom
+  Gerät) und Steuerpakete; vor SETUP 1 die lokale Antwortadresse und den Zeit-Port. `AirPlayAblauf::statusProtokollieren()`
+  liest bei nicht erreichten Paar-Lautsprechern GET /info (ohne Kopplung) von allen Beteiligten: statusFlags, TXT-flags,
+  Software, gid/pgid, igl. Live nicht geprüft (Mac am 17.12. nicht im Heimnetz).
+
 ## Offen / nächste Stufen
 
 - **Ein Kanal-Verteiler für Audio + MRP (Code-Prüfung 22.11.2026, zurückgestellt):** `AirPlayAudioStrom::bedienen` und

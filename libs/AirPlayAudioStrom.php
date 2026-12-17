@@ -50,6 +50,8 @@ final class AirPlayAudioStrom
     private int $gesendeteFrames = 0;
     private int $startMikro = 0;
     private bool $ersteSync = true;
+    private int $zeitAbfragen = 0;     // Diagnose (ab 0.15.2): Zeitabfragen des Geräts
+    private int $steuerPakete = 0;
     /** @var callable fn(string): void */
     private $log;
 
@@ -74,7 +76,8 @@ final class AirPlayAudioStrom
         $this->zeit = self::udpOeffnen($this->rtsp->verbindung->lokaleIp);
         $this->steuerung = self::udpOeffnen($this->rtsp->verbindung->lokaleIp);
 
-        $sitzung = AirPlayRtsp::plist($this->rtsp->austausch('SETUP', null, [], self::sitzungsBeschreibung(self::port($this->zeit))));
+        ($this->log)(sprintf('SETUP 1 (Sitzung) an %s, Antworten an %s, Zeit-Port %d', $this->host, $this->rtsp->verbindung->lokaleIp, self::port($this->zeit)));
+        $sitzung = AirPlayRtsp::plist($this->setup(1, $start, self::sitzungsBeschreibung(self::port($this->zeit))));
         $ereignisPort = (int)($sitzung['eventPort'] ?? 0);
         if ($ereignisPort > 0) {
             $this->ereignisse = AirPlayEreigniskanal::oeffnen($this->host, $ereignisPort, $this->k, $this->log);
@@ -82,7 +85,7 @@ final class AirPlayAudioStrom
 
         // Der Schlüssel des Audiostroms ist frei wählbar; wie bei pyatv aus K abgeleitet
         $shk = AirPlayHkdf::sha512('Events-Salt', 'Events-Write-Encryption-Key', $this->k);
-        $strom = AirPlayRtsp::plist($this->rtsp->austausch('SETUP', null, [], [
+        $strom = AirPlayRtsp::plist($this->setup(2, $start, [
             'streams' => [[
                 'audioFormat' => 0x800,
                 'audioMode' => 'default',
@@ -111,6 +114,23 @@ final class AirPlayAudioStrom
         $this->audio = $audio;
         $this->chiffre = new AirPlayChaCha($shk, $shk);
         ($this->log)(sprintf('Strom eingerichtet bei %s in %.1f s: Daten %d, Steuerung %d, Event %d', $this->host, microtime(true) - $start, $datenPort, $this->steuerPort, $ereignisPort));
+    }
+
+    /**
+     * SETUP mit Diagnose (ab 0.15.2, Forum #30: ein HomePod antwortet nie, unklar auf welchen Schritt und ob er
+     * vorher Zeitabfragen schickt). Protokolliert Schritt, Dauer und die bis dahin empfangenen Pakete.
+     */
+    private function setup(int $schritt, float $start, array $koerper): array
+    {
+        try {
+            $antwort = $this->rtsp->austausch('SETUP', null, [], $koerper);
+        } catch (Throwable $e) {
+            ($this->log)(sprintf('SETUP %d (%s) bei %s ohne Antwort nach %.1f s, %d Zeitabfragen und %d Steuerpakete vom Gerät empfangen',
+                $schritt, $schritt === 1 ? 'Sitzung' : 'Tonstrom', $this->host, microtime(true) - $start, $this->zeitAbfragen, $this->steuerPakete));
+            throw $e;
+        }
+        ($this->log)(sprintf('SETUP %d bei %s beantwortet nach %.1f s, %d Zeitabfragen bis dahin', $schritt, $this->host, microtime(true) - $start, $this->zeitAbfragen));
+        return $antwort;
     }
 
     /** Angaben zum Absender im ersten SETUP (wie ein iPhone, so wie pyatv). */
@@ -355,6 +375,7 @@ final class AirPlayAudioStrom
     private function steuerPaketLesen(): void
     {
         $paket = (string)stream_socket_recvfrom($this->steuerung, 2048);
+        $this->steuerPakete++;
         if (strlen($paket) > 1 && (ord($paket[1]) & 0x7F) === 0x55) {
             ($this->log)('Gerät fordert verlorene Pakete nach (nicht unterstützt)');
         }
@@ -366,6 +387,7 @@ final class AirPlayAudioStrom
         if (strlen($paket) < 32) {
             return;
         }
+        $this->zeitAbfragen++;
         $a = unpack('Cproto/Ctyp/nseq/Nfrei/Nref_s/Nref_f/Nemp_s/Nemp_f/Nsend_s/Nsend_f', $paket);
         [$sek, $bruch] = self::ntp(self::jetztMikro());
         stream_socket_sendto($this->zeit, pack('CCnNNNNNNN', $a['proto'], 0xD3, 7, 0, $a['send_s'], $a['send_f'], $sek, $bruch, $sek, $bruch), 0, $von);

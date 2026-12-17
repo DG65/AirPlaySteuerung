@@ -77,6 +77,30 @@ final class AirPlayAblauf
         }, $host);
     }
 
+    /**
+     * Diagnose (ab 0.15.2, Forum #30): Statuskennung der Geräte aus GET /info protokollieren, damit sich ein nicht
+     * erreichter Lautsprecher mit dem erreichten vergleichen lässt. Eigene kurze Verbindung, ohne Kopplung.
+     * @param list<string> $hosts
+     */
+    private function statusProtokollieren(array $hosts): void
+    {
+        foreach (array_values(array_unique($hosts)) as $h) {
+            try {
+                $s = new AirPlaySitzung($h, $this->log, $h === $this->host ? $this->port : AirPlaySitzung::PORT, 2.0);
+                try {
+                    $i = $s->info();
+                } finally {
+                    $s->schliessen();
+                }
+                $txt = AirPlayGeraete::txtAusInfo($i);
+                ($this->log)(sprintf('Status %s: statusFlags 0x%X, flags %s, Software %s, Gruppe %s, führt %s', $h, (int)($i['statusFlags'] ?? 0),
+                    $txt['flags'] ?? '?', (string)($i['sourceVersion'] ?? $txt['srcvers'] ?? '?'), $txt['gid'] ?? $txt['pgid'] ?? '-', $txt['igl'] ?? '?'));
+            } catch (Throwable $e) {
+                ($this->log)('Status ' . $h . ' nicht lesbar: ' . $e->getMessage());
+            }
+        }
+    }
+
     /** Schlüssel, an dem ein Titelwechsel erkannt wird. */
     public static function coverSchluessel(array $w): string
     {
@@ -230,6 +254,9 @@ final class AirPlayAblauf
                 } catch (Throwable $e) {
                     $nichtErreicht[$s->host] = AirPlayText::fehler($e);
                 }
+            }
+            if ($nichtErreicht !== []) {
+                $this->statusProtokollieren(array_merge([$this->host], array_keys($nichtErreicht)));
             }
             $ergebnis = AirPlayAudioStrom::gemeinsamAbspielen($stroeme, $pcm, $lautstaerke, $this->log);
             foreach ($ergebnis['ausgefallen'] as $h) {

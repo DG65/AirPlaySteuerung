@@ -1,6 +1,14 @@
 # Changelog
 
-## 0.15.1 (16.12.2026)
+## 0.15.2 (17.12.2026)
+
+- **Mehr Angaben im Debug-Fenster, wenn ein Lautsprecher den Ton nicht annimmt** (Forum-Thread 145020 #30). Das Modul
+  protokolliert jetzt, welcher der beiden Einrichtungsschritte (Sitzung oder Tonstrom) hängt, nach wie vielen Sekunden,
+  wie viele Zeitabfragen das Gerät bis dahin geschickt hat und an welche Symcon-Adresse es antworten soll. Bleibt ein
+  Lautsprecher eines Stereopaars stumm, stehen zusätzlich die Statuskennungen beider Lautsprecher im Debug-Fenster.
+  Am Ablauf ändert sich nichts.
+
+## 0.15.1 (16.12.2026, Store-Beta)
 
 - **Kein Warten mehr auf einen stummen Paar-Lautsprecher** (Forum-Thread 145020 #26). Antwortet ein Lautsprecher des
   Stereopaars bei einer Durchsage nicht, lässt das Modul ihn 30 Minuten aus, statt bei jeder Durchsage bis zu 12 Sekunden
