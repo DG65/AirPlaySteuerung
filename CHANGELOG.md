@@ -1,6 +1,15 @@
 # Changelog
 
-## 0.15.3 (17.12.2026)
+## 0.15.4 (30.12.2026, Store-Beta)
+
+- **Sprachausgabe: passende Felder sofort nach der Dienstwahl.** Wer den Dienst wechselt (Piper, Azure, ElevenLabs, Google),
+  sieht die zugehörigen Felder jetzt gleich, nicht erst nach „Änderungen übernehmen“. Ein noch nicht gespeicherter
+  Schlüssel im Eingabefeld wird beim Wechsel geleert, damit er nicht beim falschen Dienst landet.
+- **Variable „Zustand“ als reine Wertanzeige.** Bisher nutzte sie die Darstellung „Aufzählung“, die laut Symcon-Doku eine
+  schaltbare Variable voraussetzt. Das gilt für neu angelegte Geräte; vorhandene Variablen bleiben unverändert und
+  funktionieren weiter.
+
+## 0.15.3 (17.12.2026, Store-Beta)
 
 - **Neues Häkchen „Weitere Lautsprecher nur zum Anhalten und Fortsetzen“** im Gerät (Abschnitt Verbindung). Für Stereopaare,
   bei denen ein Lautsprecher den Ton vom Modul nicht annimmt (Forum-Thread 145020, Fall von Jochen): Die Durchsage kommt nur auf

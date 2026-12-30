@@ -166,8 +166,8 @@ trait AirPlayGeraetWiedergabe
         $t = fn (string $s) => AirPlayText::t($s);
         $anzeige = ['PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION];
         $liste = [
-            ['Zustand', $t('State'), VARIABLETYPE_INTEGER, ['PRESENTATION' => VARIABLE_PRESENTATION_ENUMERATION,
-                'OPTIONS' => self::optionen([0 => $t('Unknown'), 1 => $t('Playing'), 2 => $t('Paused'), 3 => $t('Stopped')])], false],
+            ['Zustand', $t('State'), VARIABLETYPE_INTEGER, ['PRESENTATION' => VARIABLE_PRESENTATION_VALUE_PRESENTATION,
+                'OPTIONS' => self::anzeigeOptionen([0 => $t('Unknown'), 1 => $t('Playing'), 2 => $t('Paused'), 3 => $t('Stopped')])], false],
             ['Steuerung', $t('Control'), VARIABLETYPE_INTEGER, ['PRESENTATION' => VARIABLE_PRESENTATION_ENUMERATION,
                 'OPTIONS' => self::optionen([0 => '⏮', 1 => '▶', 2 => '⏸', 3 => '⏭'])], true],
             ['Lautstaerke', $t('Volume'), VARIABLETYPE_INTEGER, ['PRESENTATION' => VARIABLE_PRESENTATION_SLIDER,
@@ -201,6 +201,17 @@ trait AirPlayGeraetWiedergabe
         }
     }
 
+    /** Optionen der Wertanzeige (reine Anzeige; die Aufzählung verlangt laut Doku eine Variablenaktion). */
+    private static function anzeigeOptionen(array $werte): string
+    {
+        $o = [];
+        foreach ($werte as $wert => $text) {
+            $o[] = ['Value' => $wert, 'Caption' => $text, 'IconActive' => false, 'IconValue' => '', 'ColorActive' => false, 'ColorValue' => -1];
+        }
+        return (string)json_encode($o);
+    }
+
+    /** Optionen der Aufzählung (schaltbare Variable). */
     private static function optionen(array $werte): string
     {
         $o = [];

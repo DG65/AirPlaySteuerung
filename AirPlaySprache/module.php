@@ -142,6 +142,16 @@ class AirPlaySprache extends IPSModule
 
     // ------------------------------------------------------------------ Formular-Knöpfe
 
+    /** Dienst im offenen Formular gewechselt: passende Felder sofort zeigen (gespeichert wird erst mit „Übernehmen"). */
+    public function UIService(string $Service): void
+    {
+        foreach (self::felderSichtbar($Service) as $feld => $sichtbar) {
+            $this->UpdateFormField($feld, 'visible', $sichtbar);
+        }
+        $this->UpdateFormField('KeyInput', 'value', '');   // sonst landet ein getippter Schlüssel beim falschen Dienst
+        $this->UpdateFormField('KeyState', 'caption', $this->schluesselText($Service));
+    }
+
     public function UISaveKey(string $Service, string $Key): void
     {
         if (!in_array($Service, ['azure', 'elevenlabs', 'google'], true)) {
@@ -237,6 +247,17 @@ class AirPlaySprache extends IPSModule
         $s = $this->schluessel($dienst);
         return $s === '' ? AirPlayText::t('⚠️ No key saved for %s yet.', $this->dienstName($dienst))
             : AirPlayText::t('🔑 Key for %1$s saved (ends with …%2$s).', $this->dienstName($dienst), substr($s, -4));
+    }
+
+    /** @return array<string, bool> Formularfeld → beim Dienst sichtbar */
+    private static function felderSichtbar(string $dienst): array
+    {
+        return [
+            'PiperServer' => $dienst === 'piper',
+            'AzureRegion' => $dienst === 'azure',
+            'ElevenLabsModel' => $dienst === 'elevenlabs',
+            'KeyRow' => $dienst !== 'piper',
+        ];
     }
 
     private function dienstName(string $dienst): string
@@ -344,6 +365,7 @@ class AirPlaySprache extends IPSModule
     public function GetConfigurationForm()
     {
         $dienst = $this->ReadPropertyString('Service');
+        $sichtbar = self::felderSichtbar($dienst);
         $dienste = [
             ['caption' => 'Piper (own network, free)', 'value' => 'piper'],
             ['caption' => 'Microsoft Azure', 'value' => 'azure'],
@@ -353,13 +375,13 @@ class AirPlaySprache extends IPSModule
         $einstellungen = [
             'type' => 'ExpansionPanel', 'expanded' => true, 'caption' => '🗣️  Speech service',
             'items' => [
-                ['type' => 'Select', 'name' => 'Service', 'caption' => 'Service', 'options' => $dienste, 'width' => '320px'],
-                ['type' => 'Label', 'caption' => 'After changing the service, click "Apply changes" — the fields below adapt.'],
-                ['type' => 'ValidationTextBox', 'name' => 'PiperServer', 'caption' => 'Piper server (host or host:port, port 10200)', 'width' => '320px', 'visible' => $dienst === 'piper'],
-                ['type' => 'ValidationTextBox', 'name' => 'AzureRegion', 'caption' => 'Azure region (e.g. germanywestcentral, westeurope)', 'width' => '320px', 'visible' => $dienst === 'azure'],
-                ['type' => 'ValidationTextBox', 'name' => 'ElevenLabsModel', 'caption' => 'ElevenLabs model', 'width' => '320px', 'visible' => $dienst === 'elevenlabs'],
+                ['type' => 'Select', 'name' => 'Service', 'caption' => 'Service', 'options' => $dienste, 'width' => '320px', 'onChange' => 'AIRPS_UIService($id, $Service);'],
+                ['type' => 'Label', 'caption' => 'The fields below change with the service. Click "Apply changes" before you show voices or create speech.'],
+                ['type' => 'ValidationTextBox', 'name' => 'PiperServer', 'caption' => 'Piper server (host or host:port, port 10200)', 'width' => '320px', 'visible' => $sichtbar['PiperServer']],
+                ['type' => 'ValidationTextBox', 'name' => 'AzureRegion', 'caption' => 'Azure region (e.g. germanywestcentral, westeurope)', 'width' => '320px', 'visible' => $sichtbar['AzureRegion']],
+                ['type' => 'ValidationTextBox', 'name' => 'ElevenLabsModel', 'caption' => 'ElevenLabs model', 'width' => '320px', 'visible' => $sichtbar['ElevenLabsModel']],
                 ['type' => 'Label', 'name' => 'KeyState', 'caption' => $this->schluesselText($dienst)],
-                ['type' => 'RowLayout', 'visible' => $dienst !== 'piper', 'items' => [
+                ['type' => 'RowLayout', 'name' => 'KeyRow', 'visible' => $sichtbar['KeyRow'], 'items' => [
                     ['type' => 'PasswordTextBox', 'name' => 'KeyInput', 'caption' => 'API key (stored separately, not shown again)', 'width' => '420px'],
                     ['type' => 'Button', 'caption' => '🔑 Save key', 'onClick' => 'AIRPS_UISaveKey($id, $Service, $KeyInput);'],
                 ]],

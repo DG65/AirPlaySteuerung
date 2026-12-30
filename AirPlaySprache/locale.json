@@ -312,7 +312,7 @@
             "Google Cloud": "Google Cloud",
             "🗣️  Speech service": "🗣️  Sprachdienst",
             "Service": "Dienst",
-            "After changing the service, click \"Apply changes\" — the fields below adapt.": "Nach dem Wechsel des Dienstes „Änderungen übernehmen\" klicken — die Felder darunter passen sich an.",
+            "The fields below change with the service. Click \"Apply changes\" before you show voices or create speech.": "Die Felder darunter wechseln mit dem Dienst. Vor „Stimmen anzeigen“ und „Sprache erzeugen“ bitte „Änderungen übernehmen“ klicken.",
             "Azure region (e.g. germanywestcentral, westeurope)": "Azure-Region (z. B. germanywestcentral, westeurope)",
             "ElevenLabs model": "ElevenLabs-Modell",
             "API key (stored separately, not shown again)": "API-Schlüssel (wird getrennt gespeichert und nicht wieder angezeigt)",

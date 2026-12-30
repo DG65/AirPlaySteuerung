@@ -72,6 +72,10 @@ class IPSModule
     /** @var list<string> */
     public array $log = [];
     /** @var list<string> */
+    /** Letzte UpdateFormField-Werte: Feld → Parameter → Wert */
+    public array $formular = [];
+    /** Darstellung aus MaintainVariable je Kennung */
+    public array $darstellungen = [];
     public array $kachel = [];
     private array $eigenschaften = [];
     private array $attribute = [];
@@ -120,13 +124,15 @@ class IPSModule
             $name === 'SetSummary' => $this->summary = $args[0],
             $name === 'LogMessage' => $this->log[] = $args[0],
             $name === 'UpdateVisualizationValue' => $this->kachel[] = $args[0],
+            $name === 'MaintainVariable' && ($this->darstellungen[$args[0]] = $args[3]) === null => null,
             $name === 'MaintainVariable' => Attrappe::kind($this->InstanceID, $args[0]) ?: Attrappe::neu('var', $this->InstanceID, $args[0]),
             $name === 'GetIDForIdent' => Attrappe::kind($this->InstanceID, $args[0]),
             $name === 'SetValue' => Attrappe::$objekte[Attrappe::kind($this->InstanceID, $args[0])]['wert'] = $args[1],
             $name === 'RegisterMessage' => $this->meldungen[$args[0]][] = $args[1],
             $name === 'UnregisterMessage' => $this->meldungen[$args[0]] = array_values(array_diff($this->meldungen[$args[0]] ?? [], [$args[1]])),
             $name === 'GetMessageList' => array_filter($this->meldungen),
-            in_array($name, ['EnableAction', 'SendDebug', 'SetVisualizationType', 'UpdateFormField'], true) => null,
+            $name === 'UpdateFormField' => $this->formular[$args[0]][$args[1]] = $args[2],
+            in_array($name, ['EnableAction', 'SendDebug', 'SetVisualizationType'], true) => null,
             default => throw new RuntimeException("Attrappe: $name"),
         };
     }

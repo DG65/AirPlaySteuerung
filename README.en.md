@@ -175,9 +175,9 @@ Spoken announcements need a speech service that turns text into sound. This is d
 **Setup in four steps:**
 
 1. Create an **AirPlay-Sprachausgabe** instance.
-2. Panel "🗣️ Speech service" → choose the **Service** → "Apply changes". The matching fields then appear.
+2. Panel "🗣️ Speech service" → choose the **Service**. The matching fields appear at once (up to 0.15.3 only after "Apply changes").
 3. Depending on the service, enter the Piper server or the API key (guides below), optionally a **Voice**
-   (empty = default of the service), then "▶️ Create speech" — a success message means the service works.
+   (empty = default of the service), "Apply changes", then "▶️ Create speech" — a success message means the service works.
 4. In every **AirPlay device**, panel "🗣️ Speech output", select this instance under **Speech output instance** and apply.
 
 | Service | Cost | Internet | Sound |
@@ -229,7 +229,7 @@ docker run -d --name piper --restart unless-stopped -p 10200:10200 -v piper-data
 
 The image is available for Intel/AMD (amd64) and ARM (arm64, e.g. Raspberry Pi 4/5 or many NAS devices).
 
-**In the speech output instance:** service "Piper (own network, free)" → apply → **Piper server** = IP address of the
+**In the speech output instance:** service "Piper (own network, free)" → **Piper server** = IP address of the
 Docker host (port 10200 is the default, another one as `host:port`) → apply → "▶️ Create speech". "🔍 Show voices"
 lists the installed voices.
 
@@ -249,8 +249,8 @@ existing Piper service from there can be entered as well.
 3. Create a resource group, choose a **Region** (e.g. *West Europe*), any name, **Pricing tier Free F0** → "Review +
    create" → "Create".
 4. Open the resource → "Keys and Endpoint": copy **Key 1** and read the **Location/Region** (e.g. `westeurope`).
-5. In the speech output instance: service "Microsoft Azure" → apply → enter the **Azure region** → apply → paste Key 1
-   → "🔑 Save key" → "▶️ Create speech".
+5. In the speech output instance: service "Microsoft Azure" → enter the **Azure region** → paste Key 1
+   → "🔑 Save key" → apply → "▶️ Create speech".
 
 Empty voice = German `de-DE-KatjaNeural`; English e.g. `en-US-AvaNeural` or `en-GB-SoniaNeural`. If Azure reports "key
 rejected", key and region do not match.
@@ -264,7 +264,7 @@ rejected", key and region do not match.
    If ElevenLabs reports "unusual activity" (free tier disabled), the key is fine: ElevenLabs blocks the free plan when it
    suspects several free accounts behind the same internet address (e.g. shared connections). Only a paid plan or another
    address solves this.
-3. In the speech output instance: service "ElevenLabs" → apply → paste the key → "🔑 Save key".
+3. In the speech output instance: service "ElevenLabs" → paste the key → "🔑 Save key" → apply.
 4. "🔍 Show voices" lists the voices of your account with their ID. Copy a **voice ID** into the field "Voice"
    (ElevenLabs always needs one) → apply → "▶️ Create speech".
 
@@ -279,7 +279,7 @@ Add further voices from the ElevenLabs *Voice Library* to "My Voices" there firs
 3. "APIs & Services" → "Library" → **Cloud Text-to-Speech API** → "Enable".
 4. "APIs & Services" → "Credentials" → "Create credentials" → **API key**. Then edit the key and restrict it under
    "API restrictions" to the *Cloud Text-to-Speech API*.
-5. In the speech output instance: service "Google Cloud" → apply → paste the key → "🔑 Save key" → "▶️ Create speech".
+5. In the speech output instance: service "Google Cloud" → paste the key → "🔑 Save key" → apply → "▶️ Create speech".
 
 Empty voice = Google's German default voice. The voice names show the type (Standard, WaveNet, Neural2, Chirp …);
 the free tiers apply per type.

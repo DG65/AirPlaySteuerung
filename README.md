@@ -178,9 +178,9 @@ Instanz **AirPlay-Sprachausgabe**; alle HomePods können dieselbe benutzen.
 **Einrichten in vier Schritten:**
 
 1. Instanz **AirPlay-Sprachausgabe** anlegen.
-2. Panel „🗣️ Sprachdienst" → **Dienst** wählen → „Änderungen übernehmen". Danach erscheinen die passenden Felder.
+2. Panel „🗣️ Sprachdienst" → **Dienst** wählen. Die passenden Felder erscheinen sofort (bis 0.15.3 erst nach „Änderungen übernehmen").
 3. Je nach Dienst den Piper-Server bzw. den API-Schlüssel eintragen (Anleitungen unten), optional eine **Stimme**
-   (leer = Standard des Dienstes), dann „▶️ Sprache erzeugen" — kommt eine Erfolgsmeldung, steht der Dienst.
+   (leer = Standard des Dienstes), „Änderungen übernehmen", dann „▶️ Sprache erzeugen" — kommt eine Erfolgsmeldung, steht der Dienst.
 4. In jedem **AirPlay-Gerät** im Panel „🗣️ Sprachausgabe" unter **Sprachausgabe-Instanz** diese Instanz wählen und übernehmen.
 
 | Dienst | Kosten | Internet | Klang |
@@ -230,7 +230,7 @@ docker run -d --name piper --restart unless-stopped -p 10200:10200 -v piper-data
 
 Das Image gibt es für Intel/AMD (amd64) und ARM (arm64, z. B. Raspberry Pi 4/5 oder viele NAS).
 
-**In der Sprachausgabe-Instanz:** Dienst „Piper (eigenes Netz, kostenlos)" → übernehmen → **Piper-Server** = IP-Adresse
+**In der Sprachausgabe-Instanz:** Dienst „Piper (eigenes Netz, kostenlos)" → **Piper-Server** = IP-Adresse
 des Docker-Rechners (Port 10200 ist Standard, ein anderer als `host:port`) → übernehmen → „▶️ Sprache erzeugen".
 „🔍 Stimmen anzeigen" listet die installierten Stimmen.
 
@@ -251,8 +251,8 @@ vorhandener Piper-Dienst von dort kann ebenso eingetragen werden.
    und erstellen" → „Erstellen".
 4. Ressource öffnen → „Schlüssel und Endpunkt": **Schlüssel 1** kopieren und den **Speicherort/Region** ablesen
    (z. B. `germanywestcentral`).
-5. In der Sprachausgabe-Instanz: Dienst „Microsoft Azure" → übernehmen → **Azure-Region** eintragen → übernehmen →
-   Schlüssel 1 einfügen → „🔑 Schlüssel speichern" → „▶️ Sprache erzeugen".
+5. In der Sprachausgabe-Instanz: Dienst „Microsoft Azure" → **Azure-Region** eintragen → Schlüssel 1 einfügen →
+   „🔑 Schlüssel speichern" → übernehmen → „▶️ Sprache erzeugen".
 
 Stimme leer = `de-DE-KatjaNeural`; männlich z. B. `de-DE-ConradNeural`. „🔍 Stimmen anzeigen" listet alle deutschen
 Stimmen. Meldet Azure „Schlüssel abgelehnt", passen Schlüssel und Region nicht zusammen.
@@ -267,7 +267,7 @@ Stimmen. Meldet Azure „Schlüssel abgelehnt", passen Schlüssel und Region nic
    Meldet ElevenLabs „ungewöhnliche Aktivität" (Free Tier gesperrt), ist der Schlüssel in Ordnung: ElevenLabs sperrt den
    kostenlosen Tarif, wenn es mehrere Gratiskonten hinter derselben Internetadresse vermutet (etwa bei geteilten
    Anschlüssen). Das lässt sich nur mit einem bezahlten Tarif oder einer anderen Adresse lösen.
-3. In der Sprachausgabe-Instanz: Dienst „ElevenLabs" → übernehmen → Schlüssel einfügen → „🔑 Schlüssel speichern".
+3. In der Sprachausgabe-Instanz: Dienst „ElevenLabs" → Schlüssel einfügen → „🔑 Schlüssel speichern" → übernehmen.
 4. „🔍 Stimmen anzeigen" listet die Stimmen des Kontos mit ihrer ID. Eine **Stimmen-ID** in das Feld „Stimme" kopieren
    (ElevenLabs braucht immer eine) → übernehmen → „▶️ Sprache erzeugen".
 
@@ -282,7 +282,7 @@ Kontingent wie `eleven_multilingual_v2` (etwas natürlicher, auch möglich).
 3. „APIs und Dienste" → „Bibliothek" → **Cloud Text-to-Speech API** → „Aktivieren".
 4. „APIs und Dienste" → „Anmeldedaten" → „Anmeldedaten erstellen" → **API-Schlüssel**. Den Schlüssel anschließend
    bearbeiten und unter „API-Einschränkungen" auf die *Cloud Text-to-Speech API* beschränken.
-5. In der Sprachausgabe-Instanz: Dienst „Google Cloud" → übernehmen → Schlüssel einfügen → „🔑 Schlüssel speichern" →
+5. In der Sprachausgabe-Instanz: Dienst „Google Cloud" → Schlüssel einfügen → „🔑 Schlüssel speichern" → übernehmen →
    „▶️ Sprache erzeugen".
 
 Stimme leer = deutsche Standardstimme von Google. „🔍 Stimmen anzeigen" listet alle deutschen Stimmen; die Namen

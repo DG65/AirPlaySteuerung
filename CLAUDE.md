@@ -234,6 +234,14 @@
   neu angelegtem Paar → gerätespezifisch. Property `PairControlOnly` (Häkchen): `paarAufteilen()` gibt alle Paar-Adressen nur als
   `$nurSteuerung` an `durchsage()` (Führenden-Suche, Anhalten/Fortsetzen), kein Ton, kein PairSkip, keine Warnung.
 
+## Dienstwahl und Zustand (0.15.4, 30.12.2026)
+
+- `AIRPS_UIService($Service)` (onChange der Dienstwahl) blendet Felder per UpdateFormField um; `felderSichtbar()` ist die
+  gemeinsame Quelle für Formularaufbau und Umschalten. Bewusst nicht `items` an Select-Optionen: das gibt es erst ab 9.1,
+  Mindestversion bleibt 9.0. „Stimmen anzeigen“ und „Sprache erzeugen“ lesen weiter die gespeicherten Eigenschaften.
+- „Zustand“: VALUE_PRESENTATION mit OPTIONS statt ENUMERATION (die verlangt laut Doku eine Variablenaktion). Nur bei neuen
+  Variablen, vorhandene gehören dem Nutzer. Symcon 10.0 hatte die alte Darstellung auf Privat behalten (29.12.2026).
+
 ## Offen / nächste Stufen
 
 - **Ein Kanal-Verteiler für Audio + MRP (Code-Prüfung 22.11.2026, zurückgestellt):** `AirPlayAudioStrom::bedienen` und

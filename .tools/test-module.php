@@ -72,6 +72,32 @@ $s->setzen('Service', 'piper');
 $s->ApplyChanges();
 $form = json_decode($s->GetConfigurationForm(), true);
 pruefe('Formular der Sprachausgabe ist gültiges JSON', is_array($form) && count($form['elements']) >= 4);
+// Dienstwahl: Formular beim Öffnen und Umschalten ohne Übernehmen müssen dieselben Felder zeigen
+$felder = [];
+$sammeln = function (array $e) use (&$sammeln, &$felder): void {
+    if (isset($e['name'])) {
+        $felder[$e['name']] = $e;
+    }
+    array_map($sammeln, $e['items'] ?? []);
+};
+$abweichung = [];
+foreach (['piper', 'azure', 'elevenlabs', 'google'] as $dienst) {
+    $s->setzen('Service', $dienst);
+    array_map($sammeln, json_decode($s->GetConfigurationForm(), true)['elements']);
+    $s->setzen('Service', 'piper');
+    $s->formular = [];
+    $s->UIService($dienst);
+    foreach (['PiperServer', 'AzureRegion', 'ElevenLabsModel', 'KeyRow'] as $f) {
+        if (!isset($felder[$f]) || $felder[$f]['visible'] !== ($s->formular[$f]['visible'] ?? null)) {
+            $abweichung[] = "$dienst/$f";
+        }
+    }
+    if ($s->formular['KeyState']['caption'] !== $felder['KeyState']['caption'] || $s->formular['KeyInput']['value'] !== '') {
+        $abweichung[] = "$dienst/Schlüssel";
+    }
+}
+pruefe('Dienstwahl blendet sofort dieselben Felder ein wie nach dem Übernehmen', $abweichung === [], implode(', ', $abweichung));
+pruefe('Dienstwahl ruft UIService mit allen Parametern', $felder['Service']['onChange'] === 'AIRPS_UIService($id, $Service);' && (new ReflectionMethod($s, 'UIService'))->getNumberOfParameters() === 1);
 
 echo "Gerät\n";
 $g = new AirPlayGeraet(200);
@@ -88,6 +114,10 @@ $naechste = $g->ReadAttributeInteger('ScheduleNext');
 pruefe('mit Adresse: Variablen, Abfrage-Timer, nächste volle Stunde geplant',
     $g->status === IS_ACTIVE && $g->timer['Update'] === 15000 && Attrappe::kind(200, 'Titel') !== false && Attrappe::kind(200, 'Cover') !== false
     && (int)date('i', $naechste) === 0 && $naechste > time() && $naechste - time() <= 3600);
+$z = $g->darstellungen['Zustand'];
+pruefe('Zustand ist eine reine Wertanzeige, Steuerung eine Aufzählung',
+    $z['PRESENTATION'] === VARIABLE_PRESENTATION_VALUE_PRESENTATION && array_column(json_decode($z['OPTIONS'], true), 'Value') === [0, 1, 2, 3]
+    && $g->darstellungen['Steuerung']['PRESENTATION'] === VARIABLE_PRESENTATION_ENUMERATION);
 $cover = Attrappe::kind(200, 'Cover');
 pruefe('Cover-Medium hat sofort eine Datei (Platzhalter), Kachel zeigt trotzdem kein Bild',
     IPS_GetMedia($cover)['MediaIsAvailable'] && privat($g, 'kachelDaten', false, true)['cover'] === '');
